@@ -107,6 +107,18 @@ export interface LogEntry {
   eventId?: string; // activity event these lines were recorded for
 }
 
+/* ---------- Network (illustrative only) ---------- */
+
+export interface NetworkInfo {
+  hostname: string;
+  managementAddress: string; // documentation range, never routable
+  dataAddress: string;       // documentation range, never routable
+  macAddress: string;        // locally administered prefix
+  uplink: string;
+  fabric: string;
+  timeSource: string;
+}
+
 /* ---------- Demonstration settings ---------- */
 
 export interface DemoSettings {
@@ -126,4 +138,5 @@ export interface MockData {
   activity: ActivityEvent[];
   logs: LogEntry[];
   settings: DemoSettings;
+  network: NetworkInfo;
 }

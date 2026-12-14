@@ -18,6 +18,7 @@ import type {
   ActivitySeverity,
   LogEntry,
   DemoSettings,
+  NetworkInfo,
 } from './types';
 import { MOCK_DATA } from './data';
 
@@ -323,4 +324,13 @@ export function getLogsForEvent(eventId: string): LogEntry[] {
 
 export function getSettings(): DemoSettings {
   return MOCK_DATA.settings;
+}
+
+/* ---------- Network information ----------
+
+   Read-only, illustrative values. The prototype does not probe a host.
+*/
+
+export function getNetworkInfo(): NetworkInfo {
+  return MOCK_DATA.network;
 }

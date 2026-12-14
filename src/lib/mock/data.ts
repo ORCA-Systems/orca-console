@@ -19,6 +19,7 @@ import type {
   ActivityEvent,
   LogEntry,
   DemoSettings,
+  NetworkInfo,
 } from './types';
 
 const NODE_ID = 'node-01';
@@ -548,6 +549,23 @@ export const LOGS: LogEntry[] = [
   },
 ];
 
+/* ---------- Network (illustrative only) ----------
+
+   Fictional addressing: the addresses come from the RFC 5737 documentation
+   ranges and the MAC uses a locally administered prefix, so none of it can
+   reach real equipment.
+*/
+
+export const NETWORK: NetworkInfo = {
+  hostname: 'orca-node-01.mgmt.local',
+  managementAddress: '192.0.2.11',
+  dataAddress: '198.51.100.21',
+  macAddress: '02:00:5E:10:00:01',
+  uplink: '2 × 100 GbE, bonded',
+  fabric: 'RDMA over Converged Ethernet',
+  timeSource: 'ntp.orca.example (stratum 2)',
+};
+
 /* ---------- Demonstration settings ---------- */
 
 export const SETTINGS: DemoSettings = {
@@ -567,4 +585,5 @@ export const MOCK_DATA: MockData = {
   activity: ACTIVITY,
   logs: LOGS,
   settings: SETTINGS,
+  network: NETWORK,
 };

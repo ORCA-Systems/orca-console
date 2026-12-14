@@ -4,14 +4,22 @@ import { Overview } from './pages/Overview';
 import { Compute } from './pages/Compute';
 import { Workloads } from './pages/Workloads';
 import { Activity } from './pages/Activity';
+import { Settings } from './pages/Settings';
 import { PagePlaceholder } from './components/PagePlaceholder';
 import { ROUTES, RoutePath, routeLabel } from './lib/routes';
+import { loadPreferences } from './lib/preferences';
+
+// Without a page in the address, open the startup view saved in Settings.
+function initialPath(): RoutePath {
+  const hash = window.location.hash as RoutePath;
+  const fromHash = ROUTES.find((r) => r.path === hash)?.path;
+  if (fromHash) return fromHash;
+  const startup = loadPreferences().startupPath;
+  return ROUTES.find((r) => r.path === startup)?.path ?? '#/overview';
+}
 
 export function App() {
-  const [path, setPath] = useState<RoutePath>(() => {
-    const hash = window.location.hash as RoutePath;
-    return ROUTES.find((r) => r.path === hash)?.path || '#/overview';
-  });
+  const [path, setPath] = useState<RoutePath>(initialPath);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -30,13 +38,15 @@ export function App() {
   // Ensure a hash is present on initial load
   useEffect(() => {
     if (!window.location.hash) {
-      window.location.hash = '#/overview';
+      window.location.hash = path;
     }
+    // Runs once: `path` holds the initial startup view.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <Shell currentPath={path} navigate={navigate}>
-      {path === '#/overview' ? <Overview /> : path === '#/compute' ? <Compute /> : path === '#/workloads' ? <Workloads /> : path === '#/activity' ? <Activity /> : <PagePlaceholder route={{ path, label: routeLabel(path) }} />}
+      {path === '#/overview' ? <Overview /> : path === '#/compute' ? <Compute /> : path === '#/workloads' ? <Workloads /> : path === '#/activity' ? <Activity /> : path === '#/settings' ? <Settings /> : <PagePlaceholder route={{ path, label: routeLabel(path) }} />}
     </Shell>
   );
 }
