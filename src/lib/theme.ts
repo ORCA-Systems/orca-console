@@ -6,14 +6,20 @@
 // is applied before the first paint. Nothing here contacts a host.
 
 import { useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 
 export type Theme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'orca-console.theme.v1';
 
 const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const LIGHT_BACKGROUND = '#f5f4f0';
 const DARK_BACKGROUND = '#1a1b18';
+
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => unknown;
+};
 
 function isTheme(value: unknown): value is Theme {
   return value === 'light' || value === 'dark';
@@ -40,6 +46,14 @@ export function resolveTheme(): Theme {
   return getStoredTheme() ?? getSystemTheme();
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(REDUCED_MOTION_QUERY).matches
+  );
+}
+
 function applyTheme(theme: Theme): void {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset.theme = theme;
@@ -56,6 +70,34 @@ const listeners = new Set<() => void>();
 
 function emit(): void {
   listeners.forEach((listener) => listener());
+}
+
+/**
+ * Applies a theme change. When the browser supports the View Transitions API,
+ * the old and new pages cross-fade as two composited layers, so no element
+ * repaints its colours frame by frame. Other browsers switch immediately.
+ */
+function commitTheme(theme: Theme, animate: boolean): void {
+  const update = () => {
+    currentTheme = theme;
+    applyTheme(theme);
+    emit();
+  };
+
+  if (typeof document === 'undefined' || !animate || prefersReducedMotion()) {
+    update();
+    return;
+  }
+
+  const doc = document as ViewTransitionDocument;
+  if (typeof doc.startViewTransition === 'function') {
+    doc.startViewTransition(() => {
+      flushSync(update);
+    });
+    return;
+  }
+
+  update();
 }
 
 function subscribe(listener: () => void): () => void {
@@ -77,13 +119,11 @@ export function setTheme(theme: Theme): void {
     // Storage can fail in private mode or when full; the theme still applies
     // for this page view.
   }
-  currentTheme = theme;
-  applyTheme(theme);
-  emit();
+  commitTheme(theme, true);
 }
 
 export function toggleTheme(): void {
-  setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+  commitTheme(currentTheme === 'dark' ? 'light' : 'dark', true);
 }
 
 /** React hook that returns the active theme and re-renders when it changes. */
@@ -99,9 +139,7 @@ if (typeof window !== 'undefined') {
     if (event.key !== null && event.key !== THEME_STORAGE_KEY) return;
     const next = resolveTheme();
     if (next === currentTheme) return;
-    currentTheme = next;
-    applyTheme(next);
-    emit();
+    commitTheme(next, true);
   });
 
   // Follow system changes only while the user has no explicit preference.
@@ -111,9 +149,7 @@ if (typeof window !== 'undefined') {
       if (getStoredTheme() !== null) return;
       const next = getSystemTheme();
       if (next === currentTheme) return;
-      currentTheme = next;
-      applyTheme(next);
-      emit();
+      commitTheme(next, true);
     });
   }
 }

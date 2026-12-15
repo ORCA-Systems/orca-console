@@ -122,6 +122,25 @@ a:hover {
   padding: 0 var(--space-6);
 }
 
+/* ---------- Theme change transition ----------
+   Theme changes use the View Transitions API (see src/lib/theme.ts). The old
+   and new pages cross-fade as two composited layers, so no element repaints
+   its colours frame by frame while the animation runs. */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: ease;
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
