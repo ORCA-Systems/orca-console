@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { NotificationToasts } from '../notifications/NotificationToasts';
 import { RoutePath } from '../../lib/routes';
 
 interface ShellProps {
@@ -94,6 +95,8 @@ export function Shell({ children, currentPath, navigate }: ShellProps) {
           aria-hidden="true"
         />
       )}
+
+      <NotificationToasts />
     </div>
   );
 }

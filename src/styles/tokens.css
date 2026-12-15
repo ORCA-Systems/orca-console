@@ -122,6 +122,7 @@
   --radius-sm: 3px;
   --radius: 4px;
   --radius-md: 6px;
+  --radius-lg: 10px;
 
   /* ---------- Shadows (kept minimal) ---------- */
   --shadow-sm: 0 1px 2px rgb(37 40 36 / 0.06),
@@ -129,6 +130,8 @@
   --shadow-md: 0 6px 20px rgb(37 40 36 / 0.10),
     0 2px 6px rgb(37 40 36 / 0.06);
   --shadow-drawer: -8px 0 28px rgb(37 40 36 / 0.12);
+  --shadow-notification: 0 10px 30px rgb(37 40 36 / 0.16),
+    0 2px 6px rgb(37 40 36 / 0.08);
 
   /* ---------- Motion ---------- */
   --transition-fast: 120ms ease;

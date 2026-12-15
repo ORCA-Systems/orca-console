@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { ROUTES, RoutePath } from '../../lib/routes';
 import { getNode } from '../../lib/mock/access';
+import { NotificationBell } from '../notifications/NotificationBell';
 
 interface HeaderProps {
   currentPath: RoutePath;
@@ -60,6 +61,7 @@ export function Header({
         <span className="shell__host-name data-mono">{node.name}</span>
         <span className="shell__host-state">{node.status}</span>
       </span>
+      <NotificationBell />
       <div className="shell__actions" aria-label="Contextual actions">
         {/* Reserved for page-level actions */}
       </div>

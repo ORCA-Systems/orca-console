@@ -23,6 +23,7 @@ import {
   type ModelAction,
 } from '../lib/mock/access';
 import type { ModelState } from '../lib/mock/types';
+import { pushNotification } from '../lib/notifications';
 import { severityTone } from '../components/activity/format';
 import { formatUtcTime } from '../utils/time';
 import { ModelDetailDrawer } from '../components/models/ModelDetailDrawer';
@@ -168,9 +169,23 @@ export function Models() {
   const handleAction = useCallback((action: ModelAction, id: string) => {
     const result = applyModelAction(id, action);
     refresh();
+    if (result.ok && result.model) {
+      const loaded = action === 'load';
+      pushNotification({
+        tone: loaded ? 'success' : 'info',
+        title: loaded ? 'Model loaded' : 'Model unloaded',
+        body: loaded
+          ? `${result.model.name} is now loaded on ${
+              result.model.acceleratorId ?? 'acc-01'
+            } (simulated).`
+          : `${result.model.name} is now idle (simulated).`,
+      });
+      setFeedback(null);
+      return;
+    }
     setFeedback({
       message: result.message,
-      type: result.ok ? 'success' : 'error',
+      type: 'error',
     });
   }, []);
 
