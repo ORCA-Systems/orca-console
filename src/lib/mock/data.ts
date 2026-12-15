@@ -20,6 +20,10 @@ import type {
   LogEntry,
   DemoSettings,
   NetworkInfo,
+  StoragePool,
+  NetworkActivity,
+  HostApplication,
+  AiActivity,
 } from './types';
 
 const NODE_ID = 'node-01';
@@ -32,6 +36,7 @@ export const NODE: Node = {
   status: 'operational',
   location: 'Rack A, Row 3',
   provisionedAt: '2026-01-15T08:00:00Z',
+  bootedAt: '2026-09-02T21:14:00Z',
 };
 
 /* ---------- Devices ---------- */
@@ -564,6 +569,156 @@ export const NETWORK: NetworkInfo = {
   timeSource: 'ntp.orca.example (stratum 2)',
 };
 
+/* ---------- Storage pools ---------- */
+
+export const STORAGE_POOLS: StoragePool[] = [
+  {
+    id: 'pool-system',
+    name: 'System',
+    media: 'NVMe mirror',
+    filesystem: 'ZFS',
+    capacityTB: 2,
+    usedTB: 1.2,
+    health: 'online',
+  },
+  {
+    id: 'pool-media',
+    name: 'Media',
+    media: 'HDD RAIDZ2',
+    filesystem: 'ZFS',
+    capacityTB: 24,
+    usedTB: 15.6,
+    health: 'online',
+  },
+  {
+    id: 'pool-backups',
+    name: 'Backups',
+    media: 'HDD mirror',
+    filesystem: 'ZFS',
+    capacityTB: 12,
+    usedTB: 8.4,
+    health: 'online',
+  },
+];
+
+/* ---------- Network activity (simulated) ---------- */
+
+export const NETWORK_ACTIVITY: NetworkActivity = {
+  interfaceName: 'bond0',
+  linkSpeed: '2 × 100 GbE, bonded',
+  receiveMbps: 412,
+  transmitMbps: 86,
+  receivedTodayGB: 1420,
+  sentTodayGB: 184,
+  activeConnections: 146,
+  latencyMs: 9,
+};
+
+/* ---------- Hosted applications and containers ---------- */
+
+// Timestamps align with the dataset anchor (2026-11-21T12:00:00Z).
+export const APPLICATIONS: HostApplication[] = [
+  {
+    id: 'app-immich',
+    name: 'Immich',
+    category: 'Photos',
+    runtime: 'Docker',
+    state: 'running',
+    cpuPercent: 4.2,
+    memoryMB: 2560,
+    startedAt: '2026-11-03T08:12:00Z',
+  },
+  {
+    id: 'app-jellyfin',
+    name: 'Jellyfin',
+    category: 'Media streaming',
+    runtime: 'Docker',
+    state: 'running',
+    cpuPercent: 12.8,
+    memoryMB: 3072,
+    startedAt: '2026-11-03T08:10:00Z',
+  },
+  {
+    id: 'app-homeassistant',
+    name: 'Home Assistant',
+    category: 'Home automation',
+    runtime: 'KVM',
+    state: 'running',
+    cpuPercent: 3.1,
+    memoryMB: 4096,
+    startedAt: '2026-09-02T21:20:00Z',
+  },
+  {
+    id: 'app-nextcloud',
+    name: 'Nextcloud',
+    category: 'Files and sync',
+    runtime: 'Docker',
+    state: 'running',
+    cpuPercent: 1.2,
+    memoryMB: 1024,
+    startedAt: '2026-11-03T08:12:00Z',
+  },
+  {
+    id: 'app-gitea',
+    name: 'Gitea',
+    category: 'Git hosting',
+    runtime: 'Docker',
+    state: 'running',
+    cpuPercent: 0.4,
+    memoryMB: 384,
+    startedAt: '2026-11-03T08:11:00Z',
+  },
+  {
+    id: 'app-pihole',
+    name: 'Pi-hole',
+    category: 'DNS and ad blocking',
+    runtime: 'Docker',
+    state: 'running',
+    cpuPercent: 0.2,
+    memoryMB: 160,
+    startedAt: '2026-11-03T08:09:00Z',
+  },
+  {
+    id: 'app-caddy',
+    name: 'Caddy',
+    category: 'Reverse proxy',
+    runtime: 'Docker',
+    state: 'running',
+    cpuPercent: 0.1,
+    memoryMB: 92,
+    startedAt: '2026-11-03T08:09:00Z',
+  },
+];
+
+/* ---------- Local AI activity (simulated) ---------- */
+
+export const AI_ACTIVITY: AiActivity = {
+  requestsPerMinute: 38,
+  tokensPerSecond: 64,
+  tokensToday: 2100000,
+  queueDepth: 0,
+  models: [
+    {
+      id: 'model-llama31',
+      name: 'Llama 3.1 8B Instruct',
+      runtime: 'Ollama',
+      task: 'Chat',
+      state: 'loaded',
+      vramGB: 6.1,
+      acceleratorId: 'acc-01',
+    },
+    {
+      id: 'model-nomic',
+      name: 'nomic-embed-text',
+      runtime: 'Ollama',
+      task: 'Embeddings',
+      state: 'loaded',
+      vramGB: 0.3,
+      acceleratorId: 'acc-01',
+    },
+  ],
+};
+
 /* ---------- Demonstration settings ---------- */
 
 export const SETTINGS: DemoSettings = {
@@ -584,4 +739,8 @@ export const MOCK_DATA: MockData = {
   logs: LOGS,
   settings: SETTINGS,
   network: NETWORK,
+  storage: STORAGE_POOLS,
+  networkActivity: NETWORK_ACTIVITY,
+  applications: APPLICATIONS,
+  aiActivity: AI_ACTIVITY,
 };

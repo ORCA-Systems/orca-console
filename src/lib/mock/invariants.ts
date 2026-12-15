@@ -130,6 +130,51 @@ function checkLogReferences(data: MockData): string[] {
   return violations;
 }
 
+function checkStorageBounds(data: MockData): string[] {
+  const violations: string[] = [];
+  data.storage.forEach((pool) => {
+    if (pool.capacityTB <= 0) {
+      violations.push(
+        `Storage pool ${pool.id}: capacity ${pool.capacityTB} TB must be positive`
+      );
+    }
+    if (pool.usedTB < 0 || pool.usedTB > pool.capacityTB) {
+      violations.push(
+        `Storage pool ${pool.id}: used ${pool.usedTB} TB outside 0-${pool.capacityTB} TB`
+      );
+    }
+  });
+  return violations;
+}
+
+function checkApplicationsAndAi(data: MockData): string[] {
+  const violations: string[] = [];
+  data.applications.forEach((app) => {
+    if (app.cpuPercent < 0 || app.cpuPercent > 100) {
+      violations.push(
+        `Application ${app.id}: cpuPercent ${app.cpuPercent} outside 0-100`
+      );
+    }
+    if (app.memoryMB < 0) {
+      violations.push(
+        `Application ${app.id}: memoryMB ${app.memoryMB} is negative`
+      );
+    }
+  });
+  const acceleratorIds = new Set(data.devices.accelerators.map((a) => a.id));
+  data.aiActivity.models.forEach((model) => {
+    if (model.vramGB < 0) {
+      violations.push(`AI model ${model.id}: vramGB ${model.vramGB} is negative`);
+    }
+    if (model.acceleratorId && !acceleratorIds.has(model.acceleratorId)) {
+      violations.push(
+        `AI model ${model.id}: references unknown accelerator ${model.acceleratorId}`
+      );
+    }
+  });
+  return violations;
+}
+
 function checkTimestamps(data: MockData): string[] {
   const violations: string[] = [];
   const checkTs = (label: string, ts: string | undefined) => {
@@ -138,6 +183,10 @@ function checkTimestamps(data: MockData): string[] {
     }
   };
 
+  checkTs('Node bootedAt', data.node.bootedAt);
+  data.applications.forEach((app) => {
+    checkTs(`Application ${app.id}.startedAt`, app.startedAt);
+  });
   data.workloads.forEach((w) => {
     checkTs(`Workload ${w.id}.submittedAt`, w.submittedAt);
     checkTs(`Workload ${w.id}.startedAt`, w.startedAt);
@@ -166,6 +215,8 @@ export function validateInvariants(data: MockData = MOCK_DATA): string[] {
     ...checkResourceRequests(data),
     ...checkActivityReferences(data),
     ...checkLogReferences(data),
+    ...checkStorageBounds(data),
+    ...checkApplicationsAndAi(data),
     ...checkTimestamps(data),
   ];
 }

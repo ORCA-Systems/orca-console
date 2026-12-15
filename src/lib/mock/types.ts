@@ -11,6 +11,7 @@ export interface Node {
   status: NodeStatus;
   location: string;
   provisionedAt: string; // ISO 8601 timestamp
+  bootedAt: string; // ISO 8601 timestamp of the last boot
 }
 
 /* ---------- Compute devices ---------- */
@@ -119,6 +120,66 @@ export interface NetworkInfo {
   timeSource: string;
 }
 
+/* ---------- Storage pools ---------- */
+
+export interface StoragePool {
+  id: string;
+  name: string;
+  media: string;      // e.g. "NVMe mirror", "HDD RAIDZ2"
+  filesystem: string; // e.g. "ZFS"
+  capacityTB: number;
+  usedTB: number;
+  health: 'online' | 'degraded';
+}
+
+/* ---------- Network activity (simulated) ---------- */
+
+export interface NetworkActivity {
+  interfaceName: string;
+  linkSpeed: string;
+  receiveMbps: number;
+  transmitMbps: number;
+  receivedTodayGB: number;
+  sentTodayGB: number;
+  activeConnections: number;
+  latencyMs: number;
+}
+
+/* ---------- Hosted applications and containers ---------- */
+
+export type ApplicationState = 'running' | 'restarting' | 'stopped';
+
+export interface HostApplication {
+  id: string;
+  name: string;
+  category: string;
+  runtime: string; // e.g. "Docker", "KVM"
+  state: ApplicationState;
+  cpuPercent: number;
+  memoryMB: number;
+  startedAt: string; // ISO 8601 timestamp
+}
+
+/* ---------- Local AI activity (simulated) ---------- */
+
+export interface AiModel {
+  id: string;
+  name: string;
+  runtime: string; // e.g. "Ollama"
+  task: string;    // e.g. "Chat", "Embeddings"
+  state: 'loaded' | 'idle';
+  vramGB: number;
+  acceleratorId?: string;
+}
+
+export interface AiActivity {
+  requestsPerMinute: number;
+  tokensPerSecond: number;
+  tokensToday: number;
+  queueDepth: number;
+  models: AiModel[];
+}
+
 /* ---------- Demonstration settings ---------- */
 
 export interface DemoSettings {
@@ -139,4 +200,8 @@ export interface MockData {
   logs: LogEntry[];
   settings: DemoSettings;
   network: NetworkInfo;
+  storage: StoragePool[];
+  networkActivity: NetworkActivity;
+  applications: HostApplication[];
+  aiActivity: AiActivity;
 }

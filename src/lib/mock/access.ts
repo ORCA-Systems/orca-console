@@ -19,6 +19,10 @@ import type {
   LogEntry,
   DemoSettings,
   NetworkInfo,
+  StoragePool,
+  NetworkActivity,
+  HostApplication,
+  AiActivity,
 } from './types';
 import { MOCK_DATA } from './data';
 
@@ -344,4 +348,22 @@ export function getSettings(): DemoSettings {
 
 export function getNetworkInfo(): NetworkInfo {
   return MOCK_DATA.network;
+}
+
+/* ---------- Storage, network activity, applications and local AI ---------- */
+
+export function getStoragePools(): StoragePool[] {
+  return MOCK_DATA.storage;
+}
+
+export function getNetworkActivity(): NetworkActivity {
+  return MOCK_DATA.networkActivity;
+}
+
+export function getApplications(): HostApplication[] {
+  return MOCK_DATA.applications;
+}
+
+export function getAiActivity(): AiActivity {
+  return MOCK_DATA.aiActivity;
 }
