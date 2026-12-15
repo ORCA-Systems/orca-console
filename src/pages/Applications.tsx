@@ -183,7 +183,7 @@ export function Applications() {
           </span>
         </div>
 
-        <div className="apps__toolbar" aria-label="Filter applications">
+        <div className="apps__toolbar" role="group" aria-label="Filter applications">
           <div className="apps__filter-group">
             <span className="field-label">State</span>
             <div
@@ -219,9 +219,10 @@ export function Applications() {
             </label>
             <input
               id="application-search"
+              name="application-search"
               type="search"
               className="field-input"
-              placeholder="Name, purpose or service"
+              placeholder="Name, purpose or service…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               autoComplete="off"
@@ -266,13 +267,15 @@ export function Applications() {
                           ? 'No applications installed.'
                           : `No ${applicationStateLabel(filter).toLowerCase()} applications.`}
                     </p>
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      onClick={clearFilters}
-                    >
-                      Clear filters
-                    </button>
+                    {(filter !== 'all' || search.trim()) && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        onClick={clearFilters}
+                      >
+                        Clear filters
+                      </button>
+                    )}
                   </td>
                 </tr>
               ) : (

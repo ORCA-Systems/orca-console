@@ -22,7 +22,7 @@
   /* ---------- Text ---------- */
   --color-text-primary: #252824;     /* deep charcoal */
   --color-text-secondary: #5c6057;   /* supporting copy */
-  --color-text-muted: #6d7168;       /* labels; stays >= 4.5:1 on bg */
+  --color-text-muted: #64685f;       /* labels; stays >= 4.5:1 on all surfaces */
   --color-text-inverse: #ffffff;
   --color-text-on-brand: #1f221e;    /* dark text on orange fills */
 

@@ -319,6 +319,9 @@ export function Overview() {
         <div className="overview__ai-overview">
           <div>
             <h3 className="overview__subhead">Loaded models</h3>
+            {loadedModels.length === 0 ? (
+              <p className="overview__empty">No models are loaded.</p>
+            ) : (
             <ul className="overview__models">
               {loadedModels.map((model) => (
                 <li key={model.id} className="overview__model">
@@ -338,6 +341,7 @@ export function Overview() {
                 </li>
               ))}
             </ul>
+            )}
           </div>
           <dl className="overview__ai-facts">
             <div>
@@ -483,6 +487,9 @@ export function Overview() {
             All activity
           </a>
         </div>
+        {recentActivity.length === 0 ? (
+          <p className="overview__empty">No recent events.</p>
+        ) : (
         <ul className="activity-list">
           {recentActivity.map((event) => (
             <li key={event.id} className="activity-list__item">
@@ -500,6 +507,7 @@ export function Overview() {
             </li>
           ))}
         </ul>
+        )}
       </section>
 
       {/* Quick links — functional navigation to related pages */}

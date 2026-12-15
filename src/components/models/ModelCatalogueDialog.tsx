@@ -180,6 +180,7 @@ export function ModelCatalogueDialog({
 
           <div
             className="models__toolbar catalogue__toolbar"
+            role="group"
             aria-label="Filter model catalogue"
           >
             <div className="models__filter-group">
@@ -217,9 +218,10 @@ export function ModelCatalogueDialog({
               </label>
               <input
                 id="catalogue-search"
+                name="catalogue-search"
                 type="search"
                 className="field-input"
-                placeholder="Name, publisher or task"
+                placeholder="Name, publisher or task…"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 autoComplete="off"

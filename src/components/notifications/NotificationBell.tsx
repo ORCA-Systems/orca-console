@@ -9,7 +9,7 @@ import {
 import { formatUtcTime } from '../../utils/time';
 
 function formatNotificationTime(createdAt: number): string {
-  return formatUtcTime(new Date(createdAt).toISOString());
+  return `${formatUtcTime(new Date(createdAt).toISOString())} UTC`;
 }
 
 export function NotificationBell() {
@@ -17,6 +17,7 @@ export function NotificationBell() {
   const unread = notifications.filter((item) => !item.read).length;
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const bellButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -32,7 +33,10 @@ export function NotificationBell() {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        bellButtonRef.current?.focus();
+      }
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -45,6 +49,7 @@ export function NotificationBell() {
   return (
     <div className="notification-bell" ref={rootRef}>
       <button
+        ref={bellButtonRef}
         type="button"
         className="notification-bell__button"
         onClick={() => setOpen((value) => !value)}
@@ -89,7 +94,10 @@ export function NotificationBell() {
               <button
                 type="button"
                 className="notification-bell__clear"
-                onClick={() => clearNotifications()}
+                onClick={() => {
+                  clearNotifications();
+                  bellButtonRef.current?.focus();
+                }}
               >
                 Clear all
               </button>

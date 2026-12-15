@@ -62,9 +62,6 @@ export function Header({
         <span className="shell__host-state">{node.status}</span>
       </span>
       <NotificationBell />
-      <div className="shell__actions" aria-label="Contextual actions">
-        {/* Reserved for page-level actions */}
-      </div>
     </header>
   );
 }

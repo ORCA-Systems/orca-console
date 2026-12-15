@@ -197,6 +197,17 @@ export function Settings() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
+  // Ask before leaving with unsaved settings changes.
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
   // The reset confirmation starts on Cancel, Escape closes it, and focus
   // returns to the control that opened the confirmation.
   useEffect(() => {
@@ -332,7 +343,7 @@ export function Settings() {
 
       <form className="settings__form" onSubmit={handleSubmit} noValidate>
         <div className="settings__action-bar">
-          <div className="settings__action-status">
+          <div className="settings__action-status" role="status">
             {dirty ? (
               <>
                 <span className="settings__dirty-dot" aria-hidden="true" />
@@ -403,7 +414,7 @@ export function Settings() {
                 className="btn btn--danger"
                 onClick={handleReset}
               >
-                Reset to defaults
+                Reset settings
               </button>
             </div>
           </div>
@@ -421,6 +432,7 @@ export function Settings() {
               </label>
               <input
                 id="console-label"
+                name="consoleLabel"
                 type="text"
                 className={`field-input ${
                   errorFor('consoleLabel') ? 'field-input--invalid' : ''
@@ -449,6 +461,7 @@ export function Settings() {
               </label>
               <select
                 id="startup-path"
+                name="startupPath"
                 className="field-select"
                 value={draft.startupPath}
                 onChange={(event) =>
@@ -490,7 +503,7 @@ export function Settings() {
                 >
                   <input
                     type="radio"
-                    name="settings-density"
+                    name="density"
                     value={value}
                     checked={draft.density === value}
                     onChange={() => update('density', value)}
@@ -516,7 +529,7 @@ export function Settings() {
                 >
                   <input
                     type="radio"
-                    name="settings-clock"
+                    name="clockFormat"
                     value={value}
                     checked={draft.clockFormat === value}
                     onChange={() => update('clockFormat', value)}
@@ -535,6 +548,7 @@ export function Settings() {
             <label className="settings__check" htmlFor="show-technical">
               <input
                 id="show-technical"
+                name="showTechnicalIdentifiers"
                 type="checkbox"
                 aria-describedby="show-technical-hint"
                 checked={draft.showTechnicalIdentifiers}
@@ -563,8 +577,10 @@ export function Settings() {
               </label>
               <input
                 id="refresh-seconds"
+                name="refreshSeconds"
                 type="number"
                 inputMode="numeric"
+                autoComplete="off"
                 min={5}
                 max={300}
                 step={5}
@@ -621,6 +637,7 @@ export function Settings() {
             <label className="settings__check" htmlFor="pause-refresh">
               <input
                 id="pause-refresh"
+                name="paused"
                 type="checkbox"
                 aria-describedby="pause-refresh-hint"
                 checked={draft.paused}
@@ -646,8 +663,10 @@ export function Settings() {
               </label>
               <input
                 id="default-cpu"
+                name="cpuRequest"
                 type="number"
                 inputMode="numeric"
+                autoComplete="off"
                 min={1}
                 max={64}
                 step={1}
@@ -674,8 +693,10 @@ export function Settings() {
               </label>
               <input
                 id="default-memory"
+                name="memoryRequestGB"
                 type="number"
                 inputMode="numeric"
+                autoComplete="off"
                 min={1}
                 max={256}
                 step={1}
@@ -707,6 +728,7 @@ export function Settings() {
               </label>
               <select
                 id="default-accelerators"
+                name="acceleratorCount"
                 className="field-select"
                 aria-describedby="default-accelerators-hint"
                 value={draft.acceleratorCount}
@@ -732,6 +754,7 @@ export function Settings() {
               </label>
               <select
                 id="default-accelerator-type"
+                name="acceleratorType"
                 className="field-select"
                 aria-describedby="default-accelerator-type-hint"
                 value={draft.acceleratorType}

@@ -34,7 +34,7 @@ export function ActivityLogViewer({ logs }: ActivityLogViewerProps) {
           {logs.length} {logs.length === 1 ? 'line' : 'lines'} · UTC
         </span>
       </div>
-      <ol className="activity-log__lines">
+      <ol className="activity-log__lines" tabIndex={0} aria-label="Log lines">
         {visible.map((log) => (
           <li key={log.id} className="activity-log__line">
             <time className="activity-log__time" dateTime={log.timestamp}>

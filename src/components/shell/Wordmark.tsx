@@ -1,14 +1,19 @@
 interface WordmarkProps {
   className?: string;
+  onClick?: () => void;
 }
 
-export function Wordmark({ className = '' }: WordmarkProps) {
+export function Wordmark({ className = '', onClick }: WordmarkProps) {
   return (
     <a
       href="#/overview"
       className={`wordmark ${className}`}
       aria-label="Orca Console"
       title="Orca Console"
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        onClick?.();
+      }}
     >
       <svg
         className="wordmark__icon"

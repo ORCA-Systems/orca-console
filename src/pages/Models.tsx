@@ -371,7 +371,7 @@ export function Models() {
           </span>
         </div>
 
-        <div className="models__toolbar" aria-label="Filter and sort models">
+        <div className="models__toolbar" role="group" aria-label="Filter and sort models">
           <div className="models__filter-group">
             <span className="field-label">State</span>
             <div
@@ -407,6 +407,7 @@ export function Models() {
             </label>
             <select
               id="model-sort"
+              name="model-sort"
               className="field-select"
               value={sort}
               onChange={(event) => setSort(event.target.value as SortOption)}
@@ -425,9 +426,10 @@ export function Models() {
             </label>
             <input
               id="model-search"
+              name="model-search"
               type="search"
               className="field-input"
-              placeholder="Name, task or publisher"
+              placeholder="Name, task or publisher…"
               value={modelSearch}
               onChange={(event) => setModelSearch(event.target.value)}
               autoComplete="off"
@@ -473,13 +475,15 @@ export function Models() {
                           ? 'No models installed.'
                           : `No ${modelStateLabel(modelFilter).toLowerCase()} models.`}
                     </p>
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      onClick={clearModelFilters}
-                    >
-                      Clear filters
-                    </button>
+                    {(modelFilter !== 'all' || modelSearch.trim()) && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        onClick={clearModelFilters}
+                      >
+                        Clear filters
+                      </button>
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -566,6 +570,9 @@ export function Models() {
         <div className="models__section-header">
           <h2 className="models__section-title">Recent activity</h2>
         </div>
+        {recentActivity.length === 0 ? (
+          <p className="overview__empty">No recent events.</p>
+        ) : (
         <ul className="activity-list">
           {recentActivity.map((event) => (
             <li key={event.id} className="activity-list__item">
@@ -583,6 +590,7 @@ export function Models() {
             </li>
           ))}
         </ul>
+        )}
       </section>
 
       {catalogueOpen && (

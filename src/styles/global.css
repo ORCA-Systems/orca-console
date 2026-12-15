@@ -11,6 +11,15 @@ html {
   line-height: var(--leading-normal);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-height) + var(--space-4));
+}
+
+a,
+button,
+input,
+select,
+textarea {
+  touch-action: manipulation;
 }
 
 body {
@@ -59,6 +68,10 @@ h1 {
 }
 h2 {
   font-size: var(--text-display-sm);
+}
+h1,
+h2 {
+  text-wrap: balance;
 }
 h3 {
   font-size: var(--text-lg);

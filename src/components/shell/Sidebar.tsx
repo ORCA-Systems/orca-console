@@ -99,7 +99,7 @@ export function Sidebar({
       className={`sidebar ${isOpen ? 'sidebar--open' : ''}`}
     >
       <div className="sidebar__brand">
-        <Wordmark className="wordmark--sidebar" />
+        <Wordmark className="wordmark--sidebar" onClick={onNavigate} />
         <button
           type="button"
           className="sidebar__close"
@@ -118,6 +118,15 @@ export function Sidebar({
                 <a
                   href={route.path}
                   onClick={(e) => {
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0
+                    ) {
+                      return;
+                    }
                     e.preventDefault();
                     navigate(route.path);
                     onNavigate?.();

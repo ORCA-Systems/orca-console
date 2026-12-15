@@ -189,6 +189,7 @@ export function Activity() {
                 </label>
                 <select
                   id="activity-source"
+                  name="activity-source"
                   className="field-select"
                   value={source}
                   onChange={(event) => setSource(event.target.value)}
@@ -208,9 +209,10 @@ export function Activity() {
                 </label>
                 <input
                   id="activity-search"
+                  name="activity-search"
                   type="search"
                   className="field-input"
-                  placeholder="Message, source, or ID"
+                  placeholder="Message, source, or ID…"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   autoComplete="off"
