@@ -96,7 +96,7 @@ export function WorkloadDetailDrawer({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`Workload detail — ${workload.name}`}
+        aria-label={`Workload details — ${workload.name}`}
         className="workloads__drawer"
         onClick={(event) => event.stopPropagation()}
       >
@@ -198,10 +198,10 @@ export function WorkloadDetailDrawer({
                 <button
                   key={action}
                   type="button"
-                  className={`btn btn--sm ${
+                  className={`btn ${
                     isAvailable
                       ? action === 'stop'
-                        ? 'btn--secondary'
+                        ? 'btn--danger'
                         : ''
                       : 'btn--ghost workloads__action--unavailable'
                   }`}

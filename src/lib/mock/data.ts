@@ -109,18 +109,15 @@ export const DEVICES: NodeDevices = {
 
 const now = new Date('2026-11-21T12:00:00Z');
 
-function iso(offsetHours: number): string {
-  return new Date(now.getTime() + offsetHours * 3600 * 1000).toISOString();
-}
-
 // Deterministic pseudo-random values in sensible bounds, no spikes or noise.
-function utilSample(offsetHours: number): UtilisationSample {
-  const hour = ((offsetHours % 24) + 24) % 24;
+function utilSample(hoursAgo: number): UtilisationSample {
+  const timestampMs = now.getTime() - hoursAgo * 3600 * 1000;
+  const hour = new Date(timestampMs).getUTCHours();
   // Gentle sine waves with modest jitter so utilisation stays within realistic bounds.
   const cpu = Math.round(55 + 18 * Math.sin((hour / 24) * 2 * Math.PI) + Math.sin(hour * 0.7) * 4);
   const memory = Math.round(65 + 14 * Math.sin((hour / 12) * Math.PI) + Math.cos(hour * 0.5) * 3);
   return {
-    timestamp: iso(-offsetHours),
+    timestamp: new Date(timestampMs).toISOString(),
     cpuPercent: Math.min(75, Math.max(35, cpu)),
     memoryPercent: Math.min(80, Math.max(50, memory)),
     acceleratorPercent: Math.round(40 + 25 * Math.sin((hour / 12) * Math.PI)),
@@ -128,10 +125,11 @@ function utilSample(offsetHours: number): UtilisationSample {
   };
 }
 
+// Oldest first: hoursAgo runs from 24 down to 0, ending at the dataset anchor.
 export const UTILISATION_HISTORY: UtilisationSample[] = Array.from(
   { length: 25 },
-  (_, i) => utilSample(-i)
-).reverse(); // oldest first
+  (_, i) => utilSample(24 - i)
+);
 
 /* ---------- Workloads ---------- */
 

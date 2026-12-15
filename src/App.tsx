@@ -24,7 +24,10 @@ export function App() {
   useEffect(() => {
     const onHashChange = () => {
       const hash = window.location.hash as RoutePath;
-      setPath(ROUTES.find((r) => r.path === hash)?.path || '#/overview');
+      // Ignore in-page anchors (for example the skip link) so they never reset
+      // the current route.
+      const match = ROUTES.find((r) => r.path === hash);
+      if (match) setPath(match.path);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -34,6 +37,11 @@ export function App() {
     setPath(nextPath);
     window.location.hash = nextPath;
   }, []);
+
+  // Keep the document title in step with the active page.
+  useEffect(() => {
+    document.title = `${routeLabel(path)} — Orca Console`;
+  }, [path]);
 
   // Ensure a hash is present on initial load
   useEffect(() => {

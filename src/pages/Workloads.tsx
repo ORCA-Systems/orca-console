@@ -18,6 +18,7 @@ import {
   checkWorkloadAction,
   getActivity,
   getAvailableWorkloadActions,
+  getNode,
   getSimulationNow,
   getWorkloads,
   type WorkloadAction,
@@ -52,6 +53,15 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 const FEEDBACK_TIMEOUT_MS = 6000;
 
+const FOCUSABLE_SELECTOR = [
+  'button:not(:disabled)',
+  'a[href]',
+  'input:not(:disabled)',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
 export function Workloads() {
   // The mock access layer owns workload state; this counter simply asks React
   // to re-read it after an action.
@@ -63,7 +73,9 @@ export function Workloads() {
   const [pendingStopId, setPendingStopId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const cancelStopRef = useRef<HTMLButtonElement>(null);
+  const confirmDialogRef = useRef<HTMLDivElement>(null);
 
+  const node = getNode();
   const workloads = getWorkloads();
   const activity = getActivity();
   const simulationNow = getSimulationNow();
@@ -75,9 +87,10 @@ export function Workloads() {
     ? workloads.find((workload) => workload.id === pendingStopId) ?? null
     : null;
 
-  // Auto-dismiss feedback. A new message replaces the timer.
+  // Auto-dismiss success feedback. Errors stay until the user dismisses them
+  // so they can read and act on the message.
   useEffect(() => {
-    if (!feedback) return;
+    if (!feedback || feedback.type === 'error') return;
     const timer = window.setTimeout(
       () => setFeedback(null),
       FEEDBACK_TIMEOUT_MS
@@ -85,15 +98,45 @@ export function Workloads() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
-  // Escape cancels the stop confirmation; focus starts on Cancel.
+  // Stop confirmation: focus starts on Cancel, Tab stays inside the dialog,
+  // Escape cancels, and focus returns to the control that opened it.
   useEffect(() => {
     if (!pendingStopId) return;
+    const trigger = document.activeElement as HTMLElement | null;
     cancelStopRef.current?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPendingStopId(null);
+      if (event.key === 'Escape') {
+        setPendingStopId(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const dialog = confirmDialogRef.current;
+      if (!dialog) return;
+      const focusables = Array.from(
+        dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey) {
+        if (document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (trigger && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      } else {
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+      }
+    };
   }, [pendingStopId]);
 
   const counts = useMemo(() => {
@@ -187,10 +230,10 @@ export function Workloads() {
     <div className="workloads-page">
       <header className="workloads__header">
         <span className="workloads__kicker">Compute jobs</span>
-        <h2 className="workloads__title">Workloads</h2>
+        <h1 className="workloads__title">Workloads</h1>
         <p className="workloads__description">
           Inspect and manage AI compute jobs scheduled on{' '}
-          <span className="data-mono">orca-node-01</span>.
+          <span className="data-mono">{node.name}</span>.
         </p>
         <p className="workloads__note">
           Actions update this prototype's local state only — no job or
@@ -217,12 +260,13 @@ export function Workloads() {
       )}
 
       <section className="workloads__toolbar" aria-label="Filter workloads">
-        <div
-          className="workloads__filter-group"
-          role="group"
-          aria-label="Filter by status"
-        >
-          <span className="data-label">Status</span>
+        <div className="workloads__filter-group">
+          <span className="field-label">Status</span>
+          <div
+            className="workloads__filter-row"
+            role="group"
+            aria-label="Filter by status"
+          >
           {FILTERS.map((option) => {
             const active = filter === option.value;
             return (
@@ -242,10 +286,11 @@ export function Workloads() {
               </button>
             );
           })}
+          </div>
         </div>
 
         <div className="workloads__search">
-          <label className="data-label" htmlFor="workload-search">
+          <label className="field-label" htmlFor="workload-search">
             Search
           </label>
           <input
@@ -261,10 +306,15 @@ export function Workloads() {
       </section>
 
       <section aria-label="Workload list">
-        <div className="table-wrap">
+        <div
+          className="table-wrap"
+          role="region"
+          aria-label="Workloads table"
+          tabIndex={0}
+        >
           <table className="table table--compact workloads__table">
             <caption className="visually-hidden">
-              Workloads on orca-node-01,{' '}
+              Workloads on {node.name},{' '}
               {filter === 'all' ? 'all states' : stateLabel(filter)}
               {search.trim() ? `, matching “${search.trim()}”` : ''}
             </caption>
@@ -371,15 +421,13 @@ export function Workloads() {
         </p>
       </section>
 
-      <hr className="sep" />
-
       <section aria-label="Activity feed">
         <div className="workloads__section-header">
-          <h3 className="workloads__section-title">Recent activity</h3>
+          <h2 className="workloads__section-title">Recent activity</h2>
         </div>
-        <div className="activity-list">
+        <ul className="activity-list">
           {recentActivity.map((event) => (
-            <div key={event.id} className="activity-list__item">
+            <li key={event.id} className="activity-list__item">
               <span className="data-mono activity-list__time">
                 {formatClock(event.timestamp)}
               </span>
@@ -391,9 +439,9 @@ export function Workloads() {
                 {event.severity}
               </span>
               <span className="activity-list__message">{event.message}</span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
       <WorkloadDetailDrawer
@@ -413,6 +461,7 @@ export function Workloads() {
             aria-hidden="true"
           />
           <div
+            ref={confirmDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="workloads-stop-title"
@@ -433,14 +482,14 @@ export function Workloads() {
               <button
                 ref={cancelStopRef}
                 type="button"
-                className="btn btn--ghost btn--sm"
+                className="btn btn--ghost"
                 onClick={() => setPendingStopId(null)}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className="btn btn--secondary"
+                className="btn btn--danger"
                 onClick={confirmStop}
               >
                 Stop workload

@@ -15,6 +15,12 @@ import {
 } from '../lib/mock/access';
 import { UtilisationChart } from '../components/overview/UtilisationChart';
 import { severityTone } from '../components/activity/format';
+import {
+  stateLabel,
+  stateTone,
+  summarizeResources,
+} from '../components/workloads/format';
+import { formatUtcDate, formatUtcTime } from '../utils/time';
 import type { NodeStatus } from '../lib/mock/types';
 
 interface TimeRangeOption {
@@ -39,21 +45,6 @@ function statusVariant(status: NodeStatus): 'ok' | 'warn' | 'info' | 'error' {
     case 'offline':
       return 'error';
   }
-}
-
-function formatTime(timestamp: string): string {
-  return new Date(timestamp).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function formatDate(timestamp: string): string {
-  return new Date(timestamp).toLocaleDateString([], {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
 }
 
 export function Overview() {
@@ -103,7 +94,7 @@ export function Overview() {
       {/* Page title and description */}
       <header className="overview__header">
         <span className="overview__kicker">Node state</span>
-        <h2 className="overview__title">{node.name}</h2>
+        <h1 className="overview__title">{node.name}</h1>
         <p className="overview__description">
           Current state of{' '}
           <span className="data-mono">{node.name}</span>{' '}
@@ -111,8 +102,6 @@ export function Overview() {
           simulated for demonstration.
         </p>
       </header>
-
-      <hr className="sep sep--tight" />
 
       {/* Node status — top of the visual hierarchy */}
       <section className="overview__status" aria-label="Node status">
@@ -123,7 +112,7 @@ export function Overview() {
         </span>
         <span className="data-mono">
           {node.location} · up {uptimeDays} days · provisioned{' '}
-          {formatDate(node.provisionedAt)}
+          {formatUtcDate(node.provisionedAt)}
         </span>
       </section>
 
@@ -140,7 +129,7 @@ export function Overview() {
         </div>
         <div className="overview__metric-row">
           <div className="overview__metric">
-            <span className="data-label">Memory usage</span>
+            <span className="data-label">Memory utilisation</span>
             <span className="overview__value">
               {latest?.memoryPercent ?? '—'}%
             </span>
@@ -158,15 +147,17 @@ export function Overview() {
         </div>
       </section>
 
-      <hr className="sep" />
-
       {/* Time-series visualisation with a functional time-range control */}
       <section
         className="overview__chart-section"
         aria-label="Resource utilisation over time"
       >
-        <div className="control-group overview__time-range">
-          <span className="data-label">Time window</span>
+        <div
+          className="control-group overview__time-range"
+          role="group"
+          aria-label="Time window"
+        >
+          <span className="field-label">Time window</span>
           {TIME_RANGES.map((range) => (
             <button
               key={range.value}
@@ -182,59 +173,66 @@ export function Overview() {
           ))}
         </div>
         <div className="data-card overview__chart-card">
-          <h3 className="overview__chart-title">Resource utilisation</h3>
-          <UtilisationChart samples={samples} />
-          <p className="overview__chart-caption">
+          <h2 className="overview__chart-title">Resource utilisation</h2>
+          <UtilisationChart samples={samples} hours={hours} />
+          <p className="overview__chart-caption" aria-live="polite">
             Window: Last {hours} hours, sampled{' '}
             {intervalMinutes === 60 ? 'hourly' : `every ${intervalMinutes} mins`}.{' '}
-            All values simulated.
+            Times in UTC. All values simulated.
           </p>
         </div>
       </section>
 
-      <hr className="sep sep--tight" />
-
       {/* Active workloads — compact list */}
       <section className="overview__workloads" aria-label="Active workloads">
         <div className="overview__section-header">
-          <h3 className="overview__section-title">Active workloads</h3>
+          <h2 className="overview__section-title">Active workloads</h2>
           <a href="#/workloads" className="overview__section-link">
             View all →
           </a>
         </div>
         {activeWorkloads.length > 0 ? (
-          <div className="table-wrap">
-            <table className="table table--compact">
+          <div
+            className="table-wrap"
+            role="region"
+            aria-label="Active workloads table"
+            tabIndex={0}
+          >
+            <table className="table table--compact overview__table">
+              <caption className="visually-hidden">
+                Active workloads on {node.name}
+              </caption>
               <thead>
                 <tr>
-                  <th>Workload</th>
-                  <th>State</th>
-                  <th>Resources</th>
-                  <th>Started</th>
+                  <th scope="col">Workload</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Resources</th>
+                  <th scope="col">Started</th>
                 </tr>
               </thead>
               <tbody>
                 {activeWorkloads.map((w) => (
                   <tr key={w.id}>
-                    <td>
+                    <td className="overview__cell-workload">
                       <span className="data-mono">{w.id}</span>{' '}
                       {w.name}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span
-                        className={`status ${
-                          w.state === 'running' ? 'status--ok' : 'status--neutral'
-                        }`}
+                        className={`workloads__state workloads__state--${stateTone(w.state)}`}
                       >
-                        {w.state}
+                        <span
+                          className="workloads__state-dot"
+                          aria-hidden="true"
+                        />
+                        {stateLabel(w.state)}
                       </span>
                     </td>
-                    <td className="data-mono">
-                      {w.resources.cpuRequest} vCPU /{' '}
-                      {w.resources.memoryRequestGB} GB
+                    <td data-label="Resources" className="workloads__resources">
+                      {summarizeResources(w.resources)}
                     </td>
-                    <td className="data-mono">
-                      {w.startedAt ? formatTime(w.startedAt) : '—'}
+                    <td data-label="Started" className="data-mono">
+                      {w.startedAt ? formatUtcTime(w.startedAt) : '—'}
                     </td>
                   </tr>
                 ))}
@@ -246,21 +244,19 @@ export function Overview() {
         )}
       </section>
 
-      <hr className="sep sep--tight" />
-
       {/* Recent activity — notable system events */}
       <section className="overview__activity" aria-label="Recent activity">
         <div className="overview__section-header">
-          <h3 className="overview__section-title">Recent activity</h3>
+          <h2 className="overview__section-title">Recent activity</h2>
           <a href="#/activity" className="overview__section-link">
             View all →
           </a>
         </div>
-        <div className="activity-list">
+        <ul className="activity-list">
           {recentActivity.map((event) => (
-            <div key={event.id} className="activity-list__item">
+            <li key={event.id} className="activity-list__item">
               <span className="data-mono activity-list__time">
-                {formatTime(event.timestamp)}
+                {formatUtcTime(event.timestamp)}
               </span>
               <span
                 className={`status status--${severityTone(
@@ -270,12 +266,10 @@ export function Overview() {
                 {event.severity}
               </span>
               <span className="activity-list__message">{event.message}</span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
-
-      <hr className="sep sep--tight" />
 
       {/* Quick links — functional navigation to related pages */}
       <section className="overview__links" aria-label="Quick links">

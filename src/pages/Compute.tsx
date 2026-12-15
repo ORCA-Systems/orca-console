@@ -12,6 +12,7 @@ import {
   getLatestUtilisation,
 } from '../lib/mock/access';
 import { DeviceDetailDrawer } from '../components/compute/DeviceDetailDrawer';
+import { formatUtcDate } from '../utils/time';
 import type { NodeStatus, Accelerator } from '../lib/mock/types';
 
 function statusVariant(status: NodeStatus): 'ok' | 'warn' | 'info' | 'error' {
@@ -25,14 +26,6 @@ function statusVariant(status: NodeStatus): 'ok' | 'warn' | 'info' | 'error' {
     case 'offline':
       return 'error';
   }
-}
-
-function formatDate(timestamp: string): string {
-  return new Date(timestamp).toLocaleDateString([], {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
 }
 
 export function Compute() {
@@ -68,7 +61,7 @@ export function Compute() {
       {/* Page title and description */}
       <header className="compute__header">
         <span className="compute__kicker">Compute resources</span>
-        <h2 className="compute__title">{node.name}</h2>
+        <h1 className="compute__title">{node.name}</h1>
         <p className="compute__description">
           Hardware specifications and resource availability for{' '}
           <span className="data-mono">{node.name}</span>. All values are
@@ -76,12 +69,10 @@ export function Compute() {
         </p>
       </header>
 
-      <hr className="sep sep--tight" />
-
       {/* Node identification and overall status */}
       <section aria-label="Node identification">
         <div className="compute__section-header">
-          <h3 className="compute__section-title">Node</h3>
+          <h2 className="compute__section-title">Node</h2>
         </div>
         <div className="compute__meta">
           <div className="compute__meta-item">
@@ -107,32 +98,38 @@ export function Compute() {
           <div className="compute__meta-item">
             <span className="compute__meta-label">Provisioned</span>
             <span className="compute__meta-value">
-              {formatDate(node.provisionedAt)}
+              {formatUtcDate(node.provisionedAt)}
             </span>
           </div>
         </div>
       </section>
 
-      <hr className="sep" />
-
       {/* CPU information and utilisation */}
       <section aria-label="CPU">
         <div className="compute__section-header">
-          <h3 className="compute__section-title">CPU</h3>
+          <h2 className="compute__section-title">CPU</h2>
           <span className="compute__summary">
             {cpuPercent}% utilisation · {totalThreads} threads across{' '}
             {cpus.length} sockets
           </span>
         </div>
-        <div className="table-wrap">
+        <div
+          className="table-wrap"
+          role="region"
+          aria-label="CPU sockets table"
+          tabIndex={0}
+        >
           <table className="table table--compact">
+            <caption className="visually-hidden">
+              CPU sockets on {node.name}
+            </caption>
             <thead>
               <tr>
-                <th>Socket</th>
-                <th>Model</th>
-                <th>Cores</th>
-                <th>Threads</th>
-                <th>Base clock</th>
+                <th scope="col">Socket</th>
+                <th scope="col">Model</th>
+                <th scope="col">Cores</th>
+                <th scope="col">Threads</th>
+                <th scope="col">Base clock</th>
               </tr>
             </thead>
             <tbody>
@@ -150,24 +147,30 @@ export function Compute() {
         </div>
       </section>
 
-      <hr className="sep" />
-
       {/* System memory capacity and usage */}
       <section aria-label="Memory">
         <div className="compute__section-header">
-          <h3 className="compute__section-title">Memory</h3>
+          <h2 className="compute__section-title">Memory</h2>
           <span className="compute__summary">
             {memoryPercent}% used · {memoryUsedGB} GB of {totalMemoryGB} GB
           </span>
         </div>
-        <div className="table-wrap">
+        <div
+          className="table-wrap"
+          role="region"
+          aria-label="Memory modules table"
+          tabIndex={0}
+        >
           <table className="table table--compact">
+            <caption className="visually-hidden">
+              Memory modules on {node.name}
+            </caption>
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Capacity</th>
-                <th>Type</th>
-                <th>Channels</th>
+                <th scope="col">ID</th>
+                <th scope="col">Capacity</th>
+                <th scope="col">Type</th>
+                <th scope="col">Channels</th>
               </tr>
             </thead>
             <tbody>
@@ -184,28 +187,36 @@ export function Compute() {
         </div>
       </section>
 
-      <hr className="sep" />
-
       {/* Available accelerator devices and their status */}
       <section aria-label="Accelerators">
         <div className="compute__section-header">
-          <h3 className="compute__section-title">Accelerators</h3>
+          <h2 className="compute__section-title">Accelerators</h2>
           <span className="compute__summary">
             {acceleratorPercent}% utilisation · {accelerators.length} ×{' '}
             {accelerators[0]?.name ?? 'accelerator'} ({totalAcceleratorMemoryGB} GB total)
           </span>
         </div>
-        <div className="table-wrap">
+        <div
+          className="table-wrap"
+          role="region"
+          aria-label="Accelerator devices table"
+          tabIndex={0}
+        >
           <table className="table table--compact">
+            <caption className="visually-hidden">
+              Accelerator devices on {node.name}
+            </caption>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Type</th>
-                <th>Vendor</th>
-                <th>Memory</th>
-                <th>PCIe</th>
-                <th>Status</th>
-                <th className="compute__th-action">Detail</th>
+                <th scope="col">Name</th>
+                <th scope="col">Type</th>
+                <th scope="col">Vendor</th>
+                <th scope="col">Memory</th>
+                <th scope="col">PCIe</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="compute__th-action">
+                  Details
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -229,7 +240,7 @@ export function Compute() {
                       onClick={() => openDevice(device)}
                       aria-label={`View details for ${device.name}`}
                     >
-                      Detail
+                      Details
                     </button>
                   </td>
                 </tr>
@@ -246,7 +257,7 @@ export function Compute() {
       <DeviceDetailDrawer
         open={selectedDevice !== null}
         onClose={closeDevice}
-        title={`Device detail — ${selectedDevice?.name ?? ''}`}
+        title={`Device details — ${selectedDevice?.name ?? ''}`}
       >
         {selectedDevice && (
           <div className="compute__kv">

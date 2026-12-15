@@ -6,6 +6,7 @@ import type {
   WorkloadState,
 } from '../../lib/mock/types';
 import type { WorkloadAction } from '../../lib/mock/access';
+import { formatUtcDateTime, formatUtcTime } from '../../utils/time';
 
 export type StateTone = 'ok' | 'warn' | 'error' | 'info' | 'muted';
 
@@ -59,20 +60,11 @@ export function getRuntimeLabel(workload: Workload, nowIso: string): string {
 }
 
 export function formatTimestamp(timestamp: string): string {
-  return new Date(timestamp).toLocaleString([], {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatUtcDateTime(timestamp);
 }
 
 export function formatClock(timestamp: string): string {
-  return new Date(timestamp).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatUtcTime(timestamp);
 }
 
 export function summarizeResources(resources: WorkloadResources): string {

@@ -1,42 +1,75 @@
 /* Design tokens — Orca Console
-   Editorial minimalism for serious infrastructure software.
-   Restrained warm-neutral palette with a single muted accent.
-   No gradients, no neon, no glass, no bento.
+   Editorial minimalism + technical precision.
+   Warm off-white palette with papaya orange as the single brand accent.
+
+   Theme strategy: every colour is a semantic token on :root. Components
+   only ever reference these tokens, so a future dark theme can override the
+   same token names under `[data-theme="dark"]` without touching component CSS.
 */
 
 :root {
-  /* ---------- Colour ---------- */
-  --color-bg: #F7F5F1;            /* warm off-white surface */
-  --color-surface: #FFFFFF;       /* raised panel surface */
-  --color-surface-hover: #F2EFEA; /* subtle hover on panels */
+  color-scheme: light;
 
-  --color-text-primary: #232326;  /* deep charcoal, not pure black */
-  --color-text-secondary: #5C5C62;
-  --color-text-muted: #949396;    /* captions, compact labels */
-  --color-text-inverse: #FFFFFF;
+  /* ---------- Surfaces ---------- */
+  --color-bg: #f5f4f0;               /* page background, warm off-white */
+  --color-surface: #ffffff;          /* main surface: panels, sidebar, inputs */
+  --color-surface-secondary: #eeede8; /* quieter inset surfaces, table heads */
+  --color-surface-elevated: #faf9f6; /* raised/inset panels, row hover */
+  --color-surface-hover: #f0efe9;    /* hover on neutral controls and rows */
+  --color-overlay: rgb(37 40 36 / 0.36);
 
-  --color-border: #D9D5CF;        /* subtle warm neutral border */
-  --color-border-hover: #C9C4BC;
-  --color-border-focus: #5C6B7A;
+  /* ---------- Text ---------- */
+  --color-text-primary: #252824;     /* deep charcoal */
+  --color-text-secondary: #5c6057;   /* supporting copy */
+  --color-text-muted: #6d7168;       /* labels; stays >= 4.5:1 on bg */
+  --color-text-inverse: #ffffff;
+  --color-text-on-brand: #1f221e;    /* dark text on orange fills */
 
-  --color-accent: #5C6B7A;        /* muted slate — the single accent */
-  --color-accent-hover: #4A5865;
-  --color-accent-active: #3B4752;
-  --color-accent-bg: #EEF0F2;     /* subtle accent tint for chips */
+  /* ---------- Borders ---------- */
+  --color-border: #dcddd6;           /* primary border */
+  --color-border-subtle: #e9e9e3;    /* hairline dividers */
+  --color-border-hover: #c6c7bf;
+  --color-border-focus: #a24b00;     /* dark orange, visible on light surfaces */
 
-  /* Status — muted, never neon */
-  --color-success: #3F6E51;
-  --color-success-bg: #EFF3F0;
-  --color-success-text: #2F523C;
-  --color-warning: #8A6E2D;
-  --color-warning-bg: #F7F2E6;
-  --color-warning-text: #6E5420;
-  --color-error: #9B4040;
-  --color-error-bg: #F9ECEC;
-  --color-error-text: #7B3131;
-  --color-info: #5C6B7A;
-  --color-info-bg: #EEF0F2;
-  --color-info-text: #4A5865;
+  /* ---------- Brand — papaya orange ---------- */
+  --color-accent: #ff8000;           /* fills, indicators, chart emphasis */
+  --color-accent-hover: #e96f00;
+  --color-accent-active: #d66600;
+  --color-accent-text: #a24b00;      /* accessible orange text on light surfaces */
+  --color-accent-bg: #fff0df;        /* selected items, subtle emphasis */
+  --color-accent-border: #f5c48f;    /* soft border around tinted surfaces */
+
+  /* ---------- Status — muted, distinct from the brand accent ---------- */
+  --color-success: #3f6e51;
+  --color-success-bg: #eaf2ec;
+  --color-success-text: #2e543c;
+  --color-success-border: #b9d0c1;
+
+  --color-warning: #8a6e2d;
+  --color-warning-bg: #f6f0de;
+  --color-warning-text: #6b5219;
+  --color-warning-border: #dcc894;
+
+  --color-error: #9b4040;
+  --color-error-bg: #faeded;
+  --color-error-bg-hover: #f5dfdf;
+  --color-error-bg-active: #efd6d6;
+  --color-error-text: #7a2f2f;
+  --color-error-border: #dfb6b6;
+
+  --color-info: #4f6275;
+  --color-info-bg: #eaf0f5;
+  --color-info-text: #3b4e61;
+  --color-info-border: #bccbd8;
+
+  --color-neutral-bg: #eeede8;
+  --color-neutral-border: #dcddd6;
+
+  /* ---------- Charts ---------- */
+  --color-chart-primary: var(--color-accent);      /* CPU — key series */
+  --color-chart-secondary: #9aa096;                /* Memory — context series */
+  --color-chart-grid: var(--color-border-subtle);
+  --color-chart-axis: var(--color-text-muted);
 
   /* ---------- Typography ---------- */
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont,
@@ -44,52 +77,77 @@
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco,
     Consolas, "Liberation Mono", monospace;
 
-  /* Type scale (modular, ~1.25) */
-  --text-xs: 0.75rem;      /* 12px — compact data labels */
-  --text-sm: 0.875rem;     /* 14px */
-  --text-base: 1rem;       /* 16px — body */
-  --text-lg: 1.125rem;     /* 18px */
-  --text-xl: 1.25rem;      /* 20px */
-  --text-display-sm: 1.5rem;   /* 24px */
-  --text-display-md: 2rem;     /* 32px */
-  --text-display-lg: 2.75rem;  /* 44px — major headings only */
+  /* Type scale — restrained; page titles stay confident, not oversized */
+  --text-xs: 0.75rem;          /* 12px — labels, metadata */
+  --text-sm: 0.875rem;         /* 14px — body in dense views */
+  --text-base: 0.9375rem;      /* 15px — default body */
+  --text-lg: 1.0625rem;        /* 17px — section headings */
+  --text-xl: 1.25rem;          /* 20px — drawer titles */
+  --text-display-sm: 1.5rem;   /* 24px — secondary display */
+  --text-display-md: 1.75rem;  /* 28px — page titles */
+  --text-display-lg: 2.25rem;  /* 36px — featured metric only */
 
   /* Line heights */
   --leading-tight: 1.2;
   --leading-snug: 1.35;
   --leading-normal: 1.55;
-  --leading-relaxed: 1.8;
+  --leading-relaxed: 1.7;
 
   /* Font weights */
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
 
-  /* ---------- Spacing ---------- */
+  /* Letter spacing */
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.04em;
+
+  /* ---------- Spacing (4px base) ---------- */
   --space-0: 0;
-  --space-1: 0.25rem;   /* 4px */
-  --space-2: 0.5rem;    /* 8px */
-  --space-3: 0.75rem;   /* 12px */
-  --space-4: 1rem;      /* 16px */
-  --space-5: 1.25rem;   /* 20px */
-  --space-6: 1.5rem;    /* 24px */
-  --space-8: 2rem;      /* 32px */
-  --space-10: 2.5rem;   /* 40px */
-  --space-12: 3rem;     /* 48px */
-  --space-16: 4rem;     /* 64px */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
 
   /* ---------- Borders & radii ---------- */
   --border-width: 1px;
   --border-style: solid;
   --radius-sm: 3px;
-  --radius: 5px;        /* subtle, not bento-card round */
+  --radius: 5px;
   --radius-md: 8px;
 
-  /* ---------- Shadows ---------- */
-  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.06),
-    0 1px 2px -1px rgb(0 0 0 / 0.04);
+  /* ---------- Shadows (kept minimal) ---------- */
+  --shadow-sm: 0 1px 2px rgb(37 40 36 / 0.06),
+    0 1px 3px rgb(37 40 36 / 0.04);
+  --shadow-md: 0 6px 20px rgb(37 40 36 / 0.10),
+    0 2px 6px rgb(37 40 36 / 0.06);
+  --shadow-drawer: -8px 0 28px rgb(37 40 36 / 0.12);
+
+  /* ---------- Motion ---------- */
+  --transition-fast: 120ms ease;
+  --transition-base: 180ms ease;
 
   /* ---------- Focus ---------- */
-  --focus-ring: 0 0 0 2px var(--color-border-focus);
+  --focus-ring-width: 2px;
+  --focus-ring: 0 0 0 var(--focus-ring-width) var(--color-border-focus);
   --focus-outline-offset: 2px;
+
+  /* ---------- Layout ---------- */
+  --sidebar-width: 248px;
+  --header-height: 56px;
+  --content-max: 1040px;
+  --drawer-width: 440px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --text-display-lg: 2rem;
+    --text-display-md: 1.5rem;
+  }
 }

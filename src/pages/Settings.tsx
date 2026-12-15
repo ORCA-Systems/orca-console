@@ -19,6 +19,7 @@ import {
   getNode,
 } from '../lib/mock/access';
 import { PROTOTYPE, PROTOTYPE_INTERFACE } from '../lib/app-meta';
+import { formatUtcDateTime } from '../utils/time';
 import {
   ACCELERATOR_TYPES,
   PREFERENCES_STORAGE_KEY,
@@ -76,14 +77,7 @@ function formatClockTime(date: Date, format: ClockFormat): string {
 }
 
 function formatTimestamp(timestamp: string): string {
-  return `${new Date(timestamp).toLocaleString([], {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  })} UTC`;
+  return formatUtcDateTime(timestamp);
 }
 
 function sectionId(title: string): string {
@@ -103,9 +97,9 @@ function SettingsSection({ title, scope, hint, children }: SettingsSectionProps)
   return (
     <section className="settings__section" aria-labelledby={id}>
       <div className="settings__section-header">
-        <h3 id={id} className="settings__section-title">
+        <h2 id={id} className="settings__section-title">
           {title}
-        </h3>
+        </h2>
         {scope && (
           <span className={`scope-badge scope-badge--${scope}`}>
             {SCOPE_LABEL[scope]}
@@ -121,7 +115,7 @@ function SettingsSection({ title, scope, hint, children }: SettingsSectionProps)
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="settings__field-error">
+    <p id={id} className="settings__field-error" role="alert">
       {message}
     </p>
   );
@@ -143,6 +137,7 @@ export function Settings() {
   const [lastRefresh, setLastRefresh] = useState<Date>(() => new Date());
 
   const cancelResetRef = useRef<HTMLButtonElement>(null);
+  const resetTriggerRef = useRef<HTMLButtonElement>(null);
 
   const node = getNode();
   const network = getNetworkInfo();
@@ -192,9 +187,9 @@ export function Settings() {
     return () => window.clearInterval(timer);
   }, [saved.telemetry.paused, saved.telemetry.refreshSeconds]);
 
-  // Auto-dismiss feedback; a new message replaces the timer.
+  // Auto-dismiss success and info feedback. Errors stay until dismissed.
   useEffect(() => {
-    if (!feedback) return;
+    if (!feedback || feedback.type === 'error') return;
     const timer = window.setTimeout(
       () => setFeedback(null),
       FEEDBACK_TIMEOUT_MS
@@ -202,7 +197,8 @@ export function Settings() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
-  // The reset confirmation starts on Cancel; Escape closes it.
+  // The reset confirmation starts on Cancel, Escape closes it, and focus
+  // returns to the control that opened the confirmation.
   useEffect(() => {
     if (!confirmReset) return;
     cancelResetRef.current?.focus({ preventScroll: true });
@@ -210,7 +206,12 @@ export function Settings() {
       if (event.key === 'Escape') setConfirmReset(false);
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (resetTriggerRef.current?.isConnected) {
+        resetTriggerRef.current.focus({ preventScroll: true });
+      }
+    };
   }, [confirmReset]);
 
   /* ---------- Actions ---------- */
@@ -291,7 +292,7 @@ export function Settings() {
     >
       <header className="settings__header">
         <span className="settings__kicker">Console configuration</span>
-        <h2 className="settings__title">Settings</h2>
+        <h1 className="settings__title">Settings</h1>
         <p className="settings__description">
           Preferences for this demonstration console. Saved values are kept in
           this browser and survive a reload.
@@ -303,7 +304,7 @@ export function Settings() {
       </header>
 
       <section className="settings__scope" aria-label="What each setting affects">
-        <h3 className="settings__scope-title">What each setting affects</h3>
+        <h2 className="settings__scope-title">What each setting affects</h2>
         <ul className="settings__scope-list">
           <li className="settings__scope-item">
             <span className="scope-badge scope-badge--local">Browser-local</span>
@@ -345,20 +346,21 @@ export function Settings() {
           <div className="settings__action-buttons">
             <button
               type="button"
-              className="btn btn--ghost btn--sm"
+              className="btn btn--ghost"
               onClick={handleDiscard}
               disabled={!dirty}
             >
               Discard changes
             </button>
             <button
+              ref={resetTriggerRef}
               type="button"
-              className="btn btn--secondary btn--sm"
+              className="btn btn--secondary"
               onClick={() => setConfirmReset(true)}
             >
               Reset to defaults
             </button>
-            <button type="submit" className="btn btn--sm">
+            <button type="submit" className="btn">
               Save settings
             </button>
           </div>
@@ -392,14 +394,14 @@ export function Settings() {
               <button
                 ref={cancelResetRef}
                 type="button"
-                className="btn btn--ghost btn--sm"
+                className="btn btn--ghost"
                 onClick={() => setConfirmReset(false)}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className="btn btn--secondary btn--sm"
+                className="btn btn--danger"
                 onClick={handleReset}
               >
                 Reset to defaults
@@ -500,7 +502,10 @@ export function Settings() {
             </div>
           </fieldset>
 
-          <fieldset className="settings__fieldset">
+          <fieldset
+            className="settings__fieldset"
+            aria-describedby="clock-format-hint"
+          >
             <legend className="field-label">Clock format</legend>
             <div className="settings__radio-row">
               {(['24-hour', '12-hour'] as const).map((value) => (
@@ -521,7 +526,7 @@ export function Settings() {
                 </label>
               ))}
             </div>
-            <p className="field-note">
+            <p className="field-note" id="clock-format-hint">
               Sets how the simulated refresh time in the telemetry section is
               shown.
             </p>
@@ -532,6 +537,7 @@ export function Settings() {
               <input
                 id="show-technical"
                 type="checkbox"
+                aria-describedby="show-technical-hint"
                 checked={draft.showTechnicalIdentifiers}
                 onChange={(event) =>
                   update('showTechnicalIdentifiers', event.target.checked)
@@ -539,7 +545,7 @@ export function Settings() {
               />
               <span>Show technical identifiers</span>
             </label>
-            <p className="field-note">
+            <p className="field-note" id="show-technical-hint">
               Shows addresses and the MAC address in the node and network
               section. Turning it off hides them from this page only.
             </p>
@@ -584,7 +590,12 @@ export function Settings() {
             </div>
 
             <div className="settings__field">
-              <div className="settings__telemetry" aria-label="Refresh status">
+              <span className="field-label">Refresh status</span>
+              <div
+                className="settings__telemetry"
+                role="group"
+                aria-label="Refresh status"
+              >
                 <div className="settings__telemetry-row">
                   <span className="data-label">Applied interval</span>
                   <span className="settings__telemetry-value">
@@ -612,12 +623,13 @@ export function Settings() {
               <input
                 id="pause-refresh"
                 type="checkbox"
+                aria-describedby="pause-refresh-hint"
                 checked={draft.paused}
                 onChange={(event) => update('paused', event.target.checked)}
               />
               <span>Pause the simulated refresh</span>
             </label>
-            <p className="field-note">
+            <p className="field-note" id="pause-refresh-hint">
               Applies on save. Pausing stops the timer on this page only.
             </p>
           </div>
@@ -697,6 +709,7 @@ export function Settings() {
               <select
                 id="default-accelerators"
                 className="field-select"
+                aria-describedby="default-accelerators-hint"
                 value={draft.acceleratorCount}
                 onChange={(event) =>
                   update('acceleratorCount', event.target.value)
@@ -709,7 +722,7 @@ export function Settings() {
                   </option>
                 ))}
               </select>
-              <p className="field-note">
+              <p className="field-note" id="default-accelerators-hint">
                 The node holds 4 accelerators.
               </p>
             </div>
@@ -721,6 +734,7 @@ export function Settings() {
               <select
                 id="default-accelerator-type"
                 className="field-select"
+                aria-describedby="default-accelerator-type-hint"
                 value={draft.acceleratorType}
                 onChange={(event) =>
                   update(
@@ -735,7 +749,7 @@ export function Settings() {
                   </option>
                 ))}
               </select>
-              <p className="field-note">
+              <p className="field-note" id="default-accelerator-type-hint">
                 Type requested when a workload asks for an accelerator.
               </p>
             </div>

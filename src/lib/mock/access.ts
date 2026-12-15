@@ -69,46 +69,57 @@ export interface UtilisationWindow {
   intervalMinutes: number;
 }
 
-/* ---------- Utilisation time windows ---------- */
+/**
+ * Linearly interpolates the centralised hourly history at an arbitrary time.
+ * Every window is derived from that one history, so the latest chart sample
+ * always matches the headline metrics on Overview and Compute.
+ */
+function sampleAt(
+  history: UtilisationSample[],
+  timestampMs: number
+): UtilisationSample {
+  const first = history[0];
+  const last = history[history.length - 1];
+  const firstMs = new Date(first.timestamp).getTime();
+  const lastMs = new Date(last.timestamp).getTime();
+  const timestamp = new Date(timestampMs).toISOString();
 
-export interface UtilisationWindow {
-  samples: UtilisationSample[];
-  intervalMinutes: number;
-}
+  if (timestampMs <= firstMs) return { ...first, timestamp };
+  if (timestampMs >= lastMs) return { ...last, timestamp };
 
-// Anchor for every simulated window: 12:00 PM on 2026-11-21.
-const NOW_MS = new Date('2026-11-21T12:00:00Z').getTime();
-
-function windowSample(timestampMs: number, windowId: string): UtilisationSample {
-  const date = new Date(timestampMs);
-  const hour = date.getUTCHours() + date.getUTCMinutes() / 60;
-  // Each window uses a distinct phase so its values are independent of the others.
-  const phase = windowId === '6h' ? 0 : windowId === '12h' ? 2 : 4;
-  const cpu = Math.round(
-    55 + 18 * Math.sin(((hour + phase) / 24) * 2 * Math.PI) + Math.sin(hour * 0.9 + phase) * 5
-  );
-  const memory = Math.round(
-    65 + 14 * Math.sin(((hour + phase) / 12) * Math.PI) + Math.cos(hour * 0.6 + phase) * 4
-  );
-  return {
-    timestamp: new Date(timestampMs).toISOString(),
-    cpuPercent: Math.min(75, Math.max(35, cpu)),
-    memoryPercent: Math.min(80, Math.max(50, memory)),
-    acceleratorPercent: Math.round(40 + 25 * Math.sin((hour / 12) * Math.PI)),
-    powerWatts: Math.round(350 + 80 * Math.sin((hour / 8) * Math.PI)),
-  };
+  for (let i = 0; i < history.length - 1; i++) {
+    const a = history[i];
+    const b = history[i + 1];
+    const aMs = new Date(a.timestamp).getTime();
+    const bMs = new Date(b.timestamp).getTime();
+    if (timestampMs >= aMs && timestampMs <= bMs) {
+      const t = bMs === aMs ? 0 : (timestampMs - aMs) / (bMs - aMs);
+      const lerp = (start: number, end: number) =>
+        Math.round(start + (end - start) * t);
+      return {
+        timestamp,
+        cpuPercent: lerp(a.cpuPercent, b.cpuPercent),
+        memoryPercent: lerp(a.memoryPercent, b.memoryPercent),
+        acceleratorPercent: lerp(a.acceleratorPercent, b.acceleratorPercent),
+        powerWatts: lerp(a.powerWatts, b.powerWatts),
+      };
+    }
+  }
+  return { ...last, timestamp };
 }
 
 export function getUtilisationWindow(hours: number): UtilisationWindow {
+  const history = MOCK_DATA.utilisationHistory;
   const intervalMinutes = hours <= 6 ? 15 : hours <= 12 ? 30 : 60;
+  if (history.length === 0) return { samples: [], intervalMinutes };
+
   const stepMs = intervalMinutes * 60 * 1000;
-  const endTime = NOW_MS;
-  const startTime = endTime - hours * 3600 * 1000;
+  const endMs = new Date(history[history.length - 1].timestamp).getTime();
+  const startMs = endMs - hours * 3600 * 1000;
   const count = (hours * 60) / intervalMinutes + 1;
-  const windowId = `${hours}h`;
   const samples: UtilisationSample[] = [];
   for (let i = 0; i < count; i++) {
-    samples.push(windowSample(startTime + i * stepMs, windowId));
+    samples.push(sampleAt(history, startMs + i * stepMs));
   }
   return { samples, intervalMinutes };
 }

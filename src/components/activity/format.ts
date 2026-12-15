@@ -3,6 +3,12 @@
 // page renders the same severity the same way.
 
 import type { ActivitySeverity } from '../../lib/mock/types';
+import {
+  formatUtcClock,
+  formatUtcDate,
+  formatUtcDateTime,
+  formatUtcTime,
+} from '../../utils/time';
 
 export type ActivityTone = 'ok' | 'warn' | 'error' | 'info';
 
@@ -53,44 +59,20 @@ export function severityGlyph(severity: ActivitySeverity): string {
   }
 }
 
-const feedTimeFormat = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'UTC',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-const logTimeFormat = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'UTC',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-});
-
-const dayFormat = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'UTC',
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-});
-
 export function formatFeedTime(timestamp: string): string {
-  return feedTimeFormat.format(new Date(timestamp));
+  return formatUtcTime(timestamp);
 }
 
 export function formatLogTimestamp(timestamp: string): string {
-  return logTimeFormat.format(new Date(timestamp));
+  return formatUtcClock(timestamp);
 }
 
 export function formatFeedDay(timestamp: string): string {
-  return dayFormat.format(new Date(timestamp));
+  return formatUtcDate(timestamp);
 }
 
 export function formatFullTimestamp(timestamp: string): string {
-  return `${dayFormat.format(new Date(timestamp))}, ${logTimeFormat.format(
-    new Date(timestamp)
-  )} UTC`;
+  return formatUtcDateTime(timestamp);
 }
 
 /** Node IDs stay technical; named components get a readable capital. */

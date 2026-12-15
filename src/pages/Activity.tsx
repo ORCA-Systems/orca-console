@@ -8,7 +8,7 @@
 // of the prototype. Nothing is read from a real host.
 
 import { useEffect, useMemo, useState } from 'react';
-import { getActivity, getLogsForEvent } from '../lib/mock/access';
+import { getActivity, getLogsForEvent, getNode } from '../lib/mock/access';
 import type { ActivityEvent, ActivitySeverity } from '../lib/mock/types';
 import { ActivityLogViewer } from '../components/activity/ActivityLogViewer';
 import {
@@ -43,6 +43,7 @@ export function Activity() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  const node = getNode();
   const events = getActivity();
 
   // Newest first; keep the seeded order for events sharing a timestamp.
@@ -119,11 +120,11 @@ export function Activity() {
     <div className="activity-page">
       <header className="activity__header">
         <span className="activity__kicker">System events</span>
-        <h2 className="activity__title">Activity</h2>
+        <h1 className="activity__title">Activity</h1>
         <p className="activity__description">
           Chronological record of workload lifecycle changes, node readiness,
           resource warnings and configuration changes on{' '}
-          <span className="data-mono">orca-node-01</span>.
+          <span className="data-mono">{node.name}</span>.
         </p>
         <p className="activity__note">
           All events and log lines are synthetic and recorded in this browser
@@ -133,7 +134,7 @@ export function Activity() {
 
       {events.length === 0 ? (
         <section className="activity__empty" aria-label="Activity feed">
-          <h3 className="activity__empty-title">No activity recorded yet</h3>
+          <h2 className="activity__empty-title">No activity recorded yet</h2>
           <p className="activity__empty-text">
             Events appear here as simulated workloads and configuration changes.
           </p>
@@ -141,12 +142,13 @@ export function Activity() {
       ) : (
         <>
           <section className="activity__toolbar" aria-label="Filter activity">
-            <div
-              className="activity__severity-group"
-              role="group"
-              aria-label="Filter by severity"
-            >
-              <span className="data-label">Severity</span>
+            <div className="activity__severity-group">
+              <span className="field-label">Severity</span>
+              <div
+                className="activity__severity-row"
+                role="group"
+                aria-label="Filter by severity"
+              >
               <button
                 type="button"
                 className={`activity__chip ${
@@ -177,11 +179,12 @@ export function Activity() {
                   </button>
                 );
               })}
+              </div>
             </div>
 
             <div className="activity__controls">
               <div className="activity__field">
-                <label className="data-label" htmlFor="activity-source">
+                <label className="field-label" htmlFor="activity-source">
                   Source
                 </label>
                 <select
@@ -200,7 +203,7 @@ export function Activity() {
               </div>
 
               <div className="activity__field activity__field--search">
-                <label className="data-label" htmlFor="activity-search">
+                <label className="field-label" htmlFor="activity-search">
                   Search
                 </label>
                 <input
@@ -218,7 +221,7 @@ export function Activity() {
 
           <section aria-label="Activity feed">
             <div className="activity__feed-header">
-              <h3 className="activity__feed-title">Event feed</h3>
+              <h2 className="activity__feed-title">Event feed</h2>
               <span className="activity__feed-meta">
                 Newest first · times in UTC
               </span>
@@ -226,9 +229,9 @@ export function Activity() {
 
             {filtered.length === 0 ? (
               <div className="activity__empty">
-                <h3 className="activity__empty-title">
+                <h2 className="activity__empty-title">
                   No events match these filters
-                </h3>
+                </h2>
                 <p className="activity__empty-text">
                   Try a different severity, source, or search term.
                 </p>

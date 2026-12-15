@@ -9,6 +9,7 @@
 html {
   height: 100%;
   line-height: var(--leading-normal);
+  -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
@@ -24,12 +25,20 @@ body {
   font-weight: var(--weight-regular);
   line-height: var(--leading-normal);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
   min-height: 100vh;
   width: 100%;
 }
+
+::selection {
+  background-color: var(--color-accent-bg);
+  color: var(--color-text-primary);
+}
+
+/* ---------- Headings ---------- */
 
 h1,
 h2,
@@ -41,17 +50,18 @@ h6 {
   font-family: var(--font-sans);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
 }
 
 h1 {
-  font-size: var(--text-display-lg);
-}
-h2 {
   font-size: var(--text-display-md);
 }
-h3 {
+h2 {
   font-size: var(--text-display-sm);
+}
+h3 {
+  font-size: var(--text-lg);
 }
 
 p {
@@ -59,15 +69,27 @@ p {
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: none;
   border-bottom: 1px solid transparent;
-}
-a:hover {
-  border-bottom-color: var(--color-accent);
+  transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 
-/* Utilities */
+a:hover {
+  border-bottom-color: currentColor;
+}
+
+/* ---------- Keyboard focus ----------
+   A single visible ring for every interactive element. Component rules only
+   adjust offset or shape; they never remove this ring for keyboard users. */
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-border-focus);
+  outline-offset: var(--focus-outline-offset);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Utilities ---------- */
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -87,12 +109,23 @@ a:hover {
   padding: 0 var(--space-6);
 }
 
-/* Responsive sizing — tighter display type and smaller gutters on mobile */
-@media (max-width: 640px) {
-  :root {
-    --text-display-lg: 2.25rem;
-    --text-display-md: 1.75rem;
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 640px) {
   .container {
     padding: 0 var(--space-4);
   }
