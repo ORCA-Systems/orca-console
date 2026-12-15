@@ -7,6 +7,42 @@
     <meta name="theme-color" content="#F5F4F0" />
     <meta name="description" content="Orca Console — AI compute management frontend prototype" />
     <title>Orca Console</title>
+    <script>
+      // Apply the saved or system theme before first paint to avoid a flash.
+      // Key and fallback match src/lib/theme.ts.
+      (function () {
+        var theme;
+        try {
+          var stored = localStorage.getItem('orca-console.theme.v1');
+          theme =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : window.matchMedia &&
+                  window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+        } catch (error) {
+          theme = 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute(
+            'content',
+            theme === 'dark' ? '#1a1b18' : '#f5f4f0'
+          );
+        }
+      })();
+    </script>
+    <style>
+      /* Pre-paint page background only; theme tokens live in tokens.css. */
+      html {
+        background-color: #f5f4f0;
+      }
+      html[data-theme="dark"] {
+        background-color: #1a1b18;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

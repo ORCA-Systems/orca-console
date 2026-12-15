@@ -3,8 +3,9 @@
    Warm off-white palette with papaya orange as the single brand accent.
 
    Theme strategy: every colour is a semantic token on :root. Components
-   only ever reference these tokens, so a future dark theme can override the
-   same token names under `[data-theme="dark"]` without touching component CSS.
+   only ever reference these tokens, so the dark theme overrides the same
+   token names under `:root[data-theme="dark"]` without touching component CSS.
+   The light values in :root are the default and stay unchanged.
 */
 
 :root {
@@ -65,6 +66,9 @@
 
   --color-neutral-bg: #eeede8;
   --color-neutral-border: #dcddd6;
+
+  /* ---------- Controls ---------- */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%235c6057' stroke-width='1.5'%3E%3Cpath d='M1.5 4L6 8.5L10.5 4'/%3E%3C/svg%3E");
 
   /* ---------- Charts ---------- */
   --color-chart-primary: var(--color-accent);      /* CPU — key series */
@@ -147,6 +151,86 @@
   --header-height: 56px;
   --content-max: 1080px;
   --drawer-width: 440px;
+}
+
+/* ---------- Dark theme ----------
+   Softened charcoal surfaces with warm off-white text. Papaya orange stays the
+   single brand accent; orange text and focus rings use lighter variants so
+   they keep sufficient contrast on dark surfaces. */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---------- Surfaces ---------- */
+  --color-bg: #1a1b18;
+  --color-surface: #222420;
+  --color-surface-secondary: #282a25;
+  --color-surface-elevated: #242621;
+  --color-surface-hover: #2c2f29;
+  --color-sidebar: #171815;
+  --color-overlay: rgb(0 0 0 / 0.58);
+
+  /* ---------- Text ---------- */
+  --color-text-primary: #ecebe6;
+  --color-text-secondary: #b8bbb2;
+  --color-text-muted: #949a8e;
+  --color-text-inverse: #1a1b18;
+  --color-text-on-brand: #1f221e;
+
+  /* ---------- Borders ---------- */
+  --color-border: #34372f;
+  --color-border-subtle: #2b2d27;
+  --color-border-hover: #4a4e44;
+  --color-border-focus: #ff9d3c;
+
+  /* ---------- Brand — papaya orange ---------- */
+  --color-accent: #ff8000;
+  --color-accent-hover: #ff9126;
+  --color-accent-active: #e06f00;
+  --color-accent-text: #ffa751;
+  --color-accent-bg: #3a2a16;
+  --color-accent-border: #6b4a24;
+
+  /* ---------- Status ---------- */
+  --color-success: #6fae85;
+  --color-success-bg: #1f2e25;
+  --color-success-text: #9fd3b2;
+  --color-success-border: #34503f;
+
+  --color-warning: #c9a85c;
+  --color-warning-bg: #302a1a;
+  --color-warning-text: #e2c77f;
+  --color-warning-border: #55492a;
+
+  --color-error: #d17878;
+  --color-error-bg: #352222;
+  --color-error-bg-hover: #3e2828;
+  --color-error-bg-active: #472e2e;
+  --color-error-text: #f0a3a3;
+  --color-error-border: #5c3535;
+
+  --color-info: #7c95ad;
+  --color-info-bg: #202a33;
+  --color-info-text: #a8c0d6;
+  --color-info-border: #3a4b5c;
+
+  --color-neutral-bg: #2a2c27;
+  --color-neutral-border: #3a3d35;
+
+  /* ---------- Controls ---------- */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23949a8e' stroke-width='1.5'%3E%3Cpath d='M1.5 4L6 8.5L10.5 4'/%3E%3C/svg%3E");
+
+  /* ---------- Charts ---------- */
+  --color-chart-secondary: #8b9186;
+
+  /* ---------- Shadows ---------- */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.32),
+    0 1px 3px rgb(0 0 0 / 0.22);
+  --shadow-md: 0 6px 20px rgb(0 0 0 / 0.45),
+    0 2px 6px rgb(0 0 0 / 0.3);
+  --shadow-drawer: -8px 0 28px rgb(0 0 0 / 0.46);
+  --shadow-notification: 0 10px 30px rgb(0 0 0 / 0.5),
+    0 2px 6px rgb(0 0 0 / 0.3);
 }
 
 @media (max-width: 640px) {
