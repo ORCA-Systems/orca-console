@@ -540,20 +540,6 @@ export function Models() {
                           >
                             Details
                           </button>
-                          <button
-                            type="button"
-                            className="btn btn--ghost btn--sm"
-                            onClick={() => requestUninstall(model.id)}
-                            disabled={model.state === 'loaded'}
-                            title={
-                              model.state === 'loaded'
-                                ? 'Unload this model before uninstalling.'
-                                : undefined
-                            }
-                            aria-label={`Uninstall ${model.name}`}
-                          >
-                            Uninstall
-                          </button>
                         </div>
                       </td>
                     </tr>
