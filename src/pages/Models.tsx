@@ -12,6 +12,7 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -21,6 +22,7 @@ import {
   getModelCatalogue,
   getNode,
   installModel,
+  uninstallModel,
   type ModelAction,
   type ModelActionResult,
 } from '../lib/mock/access';
@@ -61,6 +63,15 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 
 const FEEDBACK_TIMEOUT_MS = 6000;
 
+const FOCUSABLE_SELECTOR = [
+  'button:not(:disabled)',
+  'a[href]',
+  'input:not(:disabled)',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
 function timeValue(timestamp: string | undefined): number {
   return timestamp ? new Date(timestamp).getTime() : 0;
 }
@@ -74,8 +85,13 @@ export function Models() {
   const [modelSearch, setModelSearch] = useState('');
   const [sort, setSort] = useState<SortOption>('recent');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pendingUninstallId, setPendingUninstallId] = useState<
+    string | null
+  >(null);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const cancelUninstallRef = useRef<HTMLButtonElement>(null);
+  const confirmDialogRef = useRef<HTMLDivElement>(null);
 
   const node = getNode();
   const models = getInstalledModels();
@@ -84,6 +100,9 @@ export function Models() {
 
   const selected = selectedId
     ? models.find((model) => model.id === selectedId) ?? null
+    : null;
+  const pendingUninstall = pendingUninstallId
+    ? models.find((model) => model.id === pendingUninstallId) ?? null
     : null;
 
   // Auto-dismiss success feedback. Errors stay until the user dismisses them.
@@ -166,6 +185,47 @@ export function Models() {
     )
     .slice(0, 8);
 
+  // Uninstall confirmation: focus starts on Cancel, Tab stays inside the
+  // dialog, Escape cancels, and focus returns to the trigger on close.
+  useEffect(() => {
+    if (!pendingUninstallId) return;
+    const trigger = document.activeElement as HTMLElement | null;
+    cancelUninstallRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPendingUninstallId(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const dialog = confirmDialogRef.current;
+      if (!dialog) return;
+      const focusables = Array.from(
+        dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey) {
+        if (document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (trigger && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      } else {
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+      }
+    };
+  }, [pendingUninstallId]);
+
   const openDetail = useCallback((id: string) => {
     setFeedback(null);
     setSelectedId(id);
@@ -211,6 +271,32 @@ export function Models() {
     },
     []
   );
+
+  const requestUninstall = useCallback((id: string) => {
+    const model = getInstalledModels().find((entry) => entry.id === id);
+    if (!model) return;
+    if (model.state === 'loaded') {
+      setFeedback({
+        message: `${model.name} is loaded. Unload it before uninstalling.`,
+        type: 'error',
+      });
+      return;
+    }
+    setFeedback(null);
+    setSelectedId(null);
+    setPendingUninstallId(id);
+  }, []);
+
+  const confirmUninstall = useCallback(() => {
+    if (!pendingUninstallId) return;
+    const result = uninstallModel(pendingUninstallId);
+    refresh();
+    setPendingUninstallId(null);
+    setFeedback({
+      message: result.message,
+      type: result.ok ? 'success' : 'error',
+    });
+  }, [pendingUninstallId]);
 
   const dismissFeedback = useCallback(() => setFeedback(null), []);
 
@@ -454,6 +540,20 @@ export function Models() {
                           >
                             Details
                           </button>
+                          <button
+                            type="button"
+                            className="btn btn--ghost btn--sm"
+                            onClick={() => requestUninstall(model.id)}
+                            disabled={model.state === 'loaded'}
+                            title={
+                              model.state === 'loaded'
+                                ? 'Unload this model before uninstalling.'
+                                : undefined
+                            }
+                            aria-label={`Uninstall ${model.name}`}
+                          >
+                            Uninstall
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -515,7 +615,58 @@ export function Models() {
         onAction={(action) => {
           if (selected) handleAction(action, selected.id);
         }}
+        onUninstall={() => {
+          if (selected) requestUninstall(selected.id);
+        }}
       />
+
+      {pendingUninstall && (
+        <>
+          <div
+            className="models__backdrop"
+            onClick={() => setPendingUninstallId(null)}
+            aria-hidden="true"
+          />
+          <div
+            ref={confirmDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="models-uninstall-title"
+            className="models__confirm"
+          >
+            <h2 id="models-uninstall-title" className="models__confirm-title">
+              Uninstall model?
+            </h2>
+            <p className="models__confirm-target">
+              <span className="data-mono">{pendingUninstall.id}</span> ·{' '}
+              {pendingUninstall.name}
+            </p>
+            <p className="models__confirm-message">
+              Uninstalling removes this model from the installed list and
+              frees its simulated disk space (
+              {formatModelSize(pendingUninstall.sizeGB)}). This cannot be
+              undone.
+            </p>
+            <div className="models__confirm-actions">
+              <button
+                ref={cancelUninstallRef}
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => setPendingUninstallId(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn--danger"
+                onClick={confirmUninstall}
+              >
+                Uninstall model
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

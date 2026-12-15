@@ -29,6 +29,7 @@ interface ModelDetailDrawerProps {
   feedback: { message: string; type: 'success' | 'error' } | null;
   onClose: () => void;
   onAction: (action: ModelAction) => void;
+  onUninstall: () => void;
 }
 
 export function ModelDetailDrawer({
@@ -36,6 +37,7 @@ export function ModelDetailDrawer({
   feedback,
   onClose,
   onAction,
+  onUninstall,
 }: ModelDetailDrawerProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -219,11 +221,24 @@ export function ModelDetailDrawer({
             >
               {action === 'unload' ? 'Unload' : 'Load'}
             </button>
+            <button
+              type="button"
+              className="btn btn--danger"
+              onClick={onUninstall}
+              disabled={model.state === 'loaded'}
+              title={
+                model.state === 'loaded'
+                  ? 'Unload this model before uninstalling.'
+                  : undefined
+              }
+            >
+              Uninstall
+            </button>
           </div>
           <p className="models__action-hint">
             {model.state === 'loaded'
-              ? 'Unload marks this model idle and frees its simulated accelerator slot.'
-              : 'Load marks this model loaded on the simulated accelerator.'}
+              ? 'Unload marks this model idle. Unload it first before uninstalling.'
+              : 'Load marks this model loaded on the simulated accelerator. Uninstall removes it after confirmation.'}
           </p>
           <p className="models__action-note">
             Simulated locally — no model is downloaded, loaded or unloaded on

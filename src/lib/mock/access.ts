@@ -484,6 +484,49 @@ export function applyModelAction(
 }
 
 /**
+ * Simulates uninstalling an idle model. Loaded models must be unloaded first.
+ * No files are deleted from a real disk.
+ */
+export function uninstallModel(id: string): ModelActionResult {
+  const model = MOCK_DATA.models.find((entry) => entry.id === id);
+  if (!model) {
+    return { ok: false, model: null, message: `Unknown model ${id}.` };
+  }
+  if (model.state === 'loaded') {
+    return {
+      ok: false,
+      model,
+      message: `${model.name} is loaded. Unload it before uninstalling.`,
+    };
+  }
+
+  const timestamp = advanceSimulationClock();
+  MOCK_DATA.models = MOCK_DATA.models.filter((entry) => entry.id !== id);
+
+  const event = appendActivity({
+    timestamp,
+    severity: 'info',
+    source: 'models',
+    message: `Model ${model.name} uninstalled`,
+    detail: `Simulated uninstall: ${model.name} was removed from the installed list (${model.sizeGB} GB). No files were deleted.`,
+  });
+
+  appendLog({
+    timestamp,
+    level: 'info',
+    component: 'models',
+    message: `Simulated uninstall: ${model.id} removed from installed models`,
+    eventId: event.id,
+  });
+
+  return {
+    ok: true,
+    model,
+    message: `Uninstalled ${model.name} (simulated).`,
+  };
+}
+
+/**
  * Simulates installing a catalogue model. It is added to the installed list as
  * idle; no download or network request is made.
  */
