@@ -879,6 +879,7 @@ export const INSTALLED_MODELS: InstalledModel[] = [
     acceleratorId: 'acc-01',
     installedAt: '2026-11-12T19:20:00Z',
     loadedAt: '2026-11-20T22:10:00Z',
+    lastLoadedAt: '2026-11-20T22:10:00Z',
     lastUsedAt: '2026-11-21T11:58:00Z',
   },
   {
@@ -895,6 +896,7 @@ export const INSTALLED_MODELS: InstalledModel[] = [
     acceleratorId: 'acc-01',
     installedAt: '2026-11-12T19:24:00Z',
     loadedAt: '2026-11-21T08:00:00Z',
+    lastLoadedAt: '2026-11-21T08:00:00Z',
     lastUsedAt: '2026-11-21T11:59:00Z',
   },
   {
@@ -909,6 +911,7 @@ export const INSTALLED_MODELS: InstalledModel[] = [
     vramGB: 5.8,
     state: 'idle',
     installedAt: '2026-11-14T10:05:00Z',
+    lastLoadedAt: '2026-11-20T17:30:00Z',
     lastUsedAt: '2026-11-20T18:42:00Z',
   },
   {
@@ -923,6 +926,7 @@ export const INSTALLED_MODELS: InstalledModel[] = [
     vramGB: 4.0,
     state: 'idle',
     installedAt: '2026-11-05T21:30:00Z',
+    lastLoadedAt: '2026-11-19T19:45:00Z',
     lastUsedAt: '2026-11-19T20:15:00Z',
   },
 ];

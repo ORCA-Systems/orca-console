@@ -169,10 +169,18 @@ export function ModelDetailDrawer({
               </span>
             </div>
             <div className="models__kv-row">
-              <span className="models__kv-label">Loaded</span>
+              <span className="models__kv-label">Loaded since</span>
               <span className="models__kv-value data-mono">
                 {model.loadedAt
                   ? formatModelTimestamp(model.loadedAt)
+                  : '—'}
+              </span>
+            </div>
+            <div className="models__kv-row">
+              <span className="models__kv-label">Last loaded</span>
+              <span className="models__kv-value data-mono">
+                {model.lastLoadedAt
+                  ? formatModelTimestamp(model.lastLoadedAt)
                   : '—'}
               </span>
             </div>

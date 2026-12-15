@@ -176,9 +176,10 @@ export interface InstalledModel {
   vramGB: number;      // accelerator memory used when loaded
   state: ModelState;
   acceleratorId?: string;
-  installedAt: string; // ISO 8601 timestamp
-  loadedAt?: string;   // ISO 8601 timestamp, present while loaded
-  lastUsedAt: string;  // ISO 8601 timestamp
+  installedAt: string;      // ISO 8601 timestamp
+  loadedAt?: string;        // ISO 8601 timestamp, present while loaded
+  lastLoadedAt?: string;    // ISO 8601 timestamp of the most recent load
+  lastUsedAt: string;       // ISO 8601 timestamp
 }
 
 export interface ModelCatalogueEntry {

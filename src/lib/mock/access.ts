@@ -432,6 +432,7 @@ export function applyModelAction(
           state: 'loaded' as ModelState,
           acceleratorId: model.acceleratorId ?? 'acc-01',
           loadedAt: timestamp,
+          lastLoadedAt: timestamp,
           lastUsedAt: timestamp,
         }
       : {
@@ -441,9 +442,11 @@ export function applyModelAction(
           loadedAt: undefined,
         };
 
-  MOCK_DATA.models = MOCK_DATA.models.map((entry) =>
-    entry.id === id ? next : entry
-  );
+  // Move the model to the top of the list after a load or unload.
+  MOCK_DATA.models = [
+    next,
+    ...MOCK_DATA.models.filter((entry) => entry.id !== id),
+  ];
 
   const event = appendActivity({
     timestamp,
@@ -513,7 +516,8 @@ export function installModel(catalogueId: string): ModelActionResult {
     lastUsedAt: timestamp,
   };
 
-  MOCK_DATA.models = [...MOCK_DATA.models, model];
+  // A new install goes to the top of the installed list as an idle model.
+  MOCK_DATA.models = [model, ...MOCK_DATA.models];
 
   const event = appendActivity({
     timestamp,

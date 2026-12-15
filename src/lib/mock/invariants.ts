@@ -205,6 +205,7 @@ function checkTimestamps(data: MockData): string[] {
   data.models.forEach((model) => {
     checkTs(`Model ${model.id}.installedAt`, model.installedAt);
     checkTs(`Model ${model.id}.loadedAt`, model.loadedAt);
+    checkTs(`Model ${model.id}.lastLoadedAt`, model.lastLoadedAt);
     checkTs(`Model ${model.id}.lastUsedAt`, model.lastUsedAt);
   });
   data.workloads.forEach((w) => {

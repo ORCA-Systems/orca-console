@@ -1,6 +1,7 @@
 // Models page — Orca Console
-// Lists installed local AI models, lets the user simulate loading or unloading
-// them, and browses a mock catalogue for simulated installs.
+// Lists installed local AI models with sorting and simulated load/unload
+// actions. The mock catalogue lives in a dialog opened from the brand-orange
+// "Download models" button.
 //
 // Every change is local to the browser: the shared mock dataset is updated so
 // state survives navigation, and each action appends to the shared activity
@@ -21,12 +22,14 @@ import {
   getNode,
   installModel,
   type ModelAction,
+  type ModelActionResult,
 } from '../lib/mock/access';
 import type { ModelState } from '../lib/mock/types';
 import { pushNotification } from '../lib/notifications';
 import { severityTone } from '../components/activity/format';
 import { formatUtcTime } from '../utils/time';
 import { ModelDetailDrawer } from '../components/models/ModelDetailDrawer';
+import { ModelCatalogueDialog } from '../components/models/ModelCatalogueDialog';
 import {
   formatModelSize,
   formatModelTime,
@@ -35,6 +38,7 @@ import {
 } from '../components/models/format';
 
 type ModelFilter = 'all' | ModelState;
+type SortOption = 'recent' | 'resource' | 'lastLoaded' | 'az' | 'za';
 
 type Feedback = {
   message: string;
@@ -47,17 +51,19 @@ const MODEL_FILTERS: { value: ModelFilter; label: string }[] = [
   { value: 'idle', label: 'Idle' },
 ];
 
-const CATALOGUE_TASK_FILTERS = [
-  'all',
-  'Chat',
-  'Code',
-  'Embeddings',
-  'Speech to text',
-  'Vision',
-  'Image',
-] as const;
+const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: 'recent', label: 'Recently changed' },
+  { value: 'resource', label: 'Resource usage' },
+  { value: 'lastLoaded', label: 'Last loaded' },
+  { value: 'az', label: 'Name A–Z' },
+  { value: 'za', label: 'Name Z–A' },
+];
 
 const FEEDBACK_TIMEOUT_MS = 6000;
+
+function timeValue(timestamp: string | undefined): number {
+  return timestamp ? new Date(timestamp).getTime() : 0;
+}
 
 export function Models() {
   // The mock access layer owns model state; this counter asks React to re-read
@@ -66,9 +72,9 @@ export function Models() {
 
   const [modelFilter, setModelFilter] = useState<ModelFilter>('all');
   const [modelSearch, setModelSearch] = useState('');
-  const [taskFilter, setTaskFilter] = useState<string>('all');
-  const [catalogueSearch, setCatalogueSearch] = useState('');
+  const [sort, setSort] = useState<SortOption>('recent');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const node = getNode();
@@ -104,9 +110,36 @@ export function Models() {
     return next;
   }, [models]);
 
+  const sortedModels = useMemo(() => {
+    const list = models.slice();
+    switch (sort) {
+      case 'recent':
+        // The access layer moves a loaded/unloaded model to the top, so the
+        // stored order is the recently-changed order.
+        return list;
+      case 'resource':
+        return list.sort(
+          (a, b) =>
+            b.vramGB - a.vramGB ||
+            b.sizeGB - a.sizeGB ||
+            a.name.localeCompare(b.name)
+        );
+      case 'lastLoaded':
+        return list.sort(
+          (a, b) =>
+            timeValue(b.lastLoadedAt) - timeValue(a.lastLoadedAt) ||
+            a.name.localeCompare(b.name)
+        );
+      case 'az':
+        return list.sort((a, b) => a.name.localeCompare(b.name));
+      case 'za':
+        return list.sort((a, b) => b.name.localeCompare(a.name));
+    }
+  }, [models, sort]);
+
   const filteredModels = useMemo(() => {
     const query = modelSearch.trim().toLowerCase();
-    return models.filter((model) => {
+    return sortedModels.filter((model) => {
       const matchesState =
         modelFilter === 'all' || model.state === modelFilter;
       const matchesQuery =
@@ -117,38 +150,12 @@ export function Models() {
         model.publisher.toLowerCase().includes(query);
       return matchesState && matchesQuery;
     });
-  }, [models, modelFilter, modelSearch]);
+  }, [sortedModels, modelFilter, modelSearch]);
 
   const installedIds = useMemo(
     () => new Set(models.map((model) => model.id)),
     [models]
   );
-
-  const taskCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: catalogue.length };
-    catalogue.forEach((entry) => {
-      counts[entry.task] = (counts[entry.task] ?? 0) + 1;
-    });
-    return counts;
-  }, [catalogue]);
-
-  const filteredCatalogue = useMemo(() => {
-    const query = catalogueSearch.trim().toLowerCase();
-    return catalogue.filter((entry) => {
-      const matchesTask =
-        taskFilter === 'all' || entry.task === taskFilter;
-      const matchesQuery =
-        query.length === 0 ||
-        entry.name.toLowerCase().includes(query) ||
-        entry.id.toLowerCase().includes(query) ||
-        entry.publisher.toLowerCase().includes(query) ||
-        entry.task.toLowerCase().includes(query) ||
-        entry.description.toLowerCase().includes(query);
-      return matchesTask && matchesQuery;
-    });
-  }, [catalogue, taskFilter, catalogueSearch]);
-
-  const availableCount = catalogue.length - installedIds.size;
 
   // The activity feed is appended to in place, so sort a copy on each render.
   const recentActivity = activity
@@ -165,6 +172,13 @@ export function Models() {
   }, []);
 
   const closeDetail = useCallback(() => setSelectedId(null), []);
+
+  const openCatalogue = useCallback(() => {
+    setFeedback(null);
+    setCatalogueOpen(true);
+  }, []);
+
+  const closeCatalogue = useCallback(() => setCatalogueOpen(false), []);
 
   const handleAction = useCallback((action: ModelAction, id: string) => {
     const result = applyModelAction(id, action);
@@ -189,14 +203,14 @@ export function Models() {
     });
   }, []);
 
-  const handleInstall = useCallback((catalogueId: string) => {
-    const result = installModel(catalogueId);
-    refresh();
-    setFeedback({
-      message: result.message,
-      type: result.ok ? 'success' : 'error',
-    });
-  }, []);
+  const handleInstall = useCallback(
+    (catalogueId: string): ModelActionResult => {
+      const result = installModel(catalogueId);
+      refresh();
+      return result;
+    },
+    []
+  );
 
   const dismissFeedback = useCallback(() => setFeedback(null), []);
 
@@ -205,24 +219,44 @@ export function Models() {
     setModelSearch('');
   }, []);
 
-  const clearCatalogueFilters = useCallback(() => {
-    setTaskFilter('all');
-    setCatalogueSearch('');
-  }, []);
-
   return (
     <div className="models-page">
       <header className="models__header">
-        <h1 className="models__title">Models</h1>
-        <p className="models__description">
-          Running local AI models on{' '}
-          <span className="data-mono">{node.name}</span>, with a mock catalogue
-          to browse and install more.
-        </p>
-        <p className="models__note">
-          All actions update this prototype's local state only — no model is
-          downloaded, loaded or unloaded on real hardware.
-        </p>
+        <div className="models__header-row">
+          <div className="models__header-copy">
+            <h1 className="models__title">Models</h1>
+            <p className="models__description">
+              Running local AI models on{' '}
+              <span className="data-mono">{node.name}</span>. Load or unload a
+              model to change its state.
+            </p>
+            <p className="models__note">
+              All actions update this prototype's local state only — no model
+              is downloaded, loaded or unloaded on real hardware.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn models__download-button"
+            onClick={openCatalogue}
+            aria-haspopup="dialog"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M8 2.2v7.2M5.1 6.7 8 9.6l2.9-2.9M2.6 12.7h10.8" />
+            </svg>
+            Download models
+          </button>
+        </div>
       </header>
 
       {feedback && !selected && (
@@ -251,7 +285,7 @@ export function Models() {
           </span>
         </div>
 
-        <div className="models__toolbar" aria-label="Filter running models">
+        <div className="models__toolbar" aria-label="Filter and sort models">
           <div className="models__filter-group">
             <span className="field-label">State</span>
             <div
@@ -279,6 +313,24 @@ export function Models() {
                 );
               })}
             </div>
+          </div>
+
+          <div className="models__sort">
+            <label className="field-label" htmlFor="model-sort">
+              Sort
+            </label>
+            <select
+              id="model-sort"
+              className="field-select"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as SortOption)}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="models__search">
@@ -310,6 +362,9 @@ export function Models() {
                 ? 'all states'
                 : modelStateLabel(modelFilter)}
               {modelSearch.trim() ? `, matching “${modelSearch.trim()}”` : ''}
+              {`, sorted by ${
+                SORT_OPTIONS.find((option) => option.value === sort)?.label
+              }`}
             </caption>
             <thead>
               <tr>
@@ -317,7 +372,7 @@ export function Models() {
                 <th scope="col">State</th>
                 <th scope="col">Task</th>
                 <th scope="col">Resources</th>
-                <th scope="col">Last used</th>
+                <th scope="col">Last loaded</th>
                 <th scope="col">Actions</th>
               </tr>
             </thead>
@@ -369,8 +424,10 @@ export function Models() {
                         {model.vramGB.toFixed(1)} GB VRAM ·{' '}
                         {formatModelSize(model.sizeGB)} disk
                       </td>
-                      <td data-label="Last used" className="models__num">
-                        {formatModelTime(model.lastUsedAt)}
+                      <td data-label="Last loaded" className="models__num">
+                        {model.lastLoadedAt
+                          ? formatModelTime(model.lastLoadedAt)
+                          : '—'}
                       </td>
                       <td data-label="Actions" className="models__cell-actions">
                         <div className="models__row-actions">
@@ -413,163 +470,9 @@ export function Models() {
             ? ` · ${modelStateLabel(modelFilter)}`
             : ''}
           {modelSearch.trim() ? ` · “${modelSearch.trim()}”` : ''}
-        </p>
-      </section>
-
-      <section aria-label="Model catalogue">
-        <div className="models__section-header">
-          <h2 className="models__section-title">Model catalogue</h2>
-          <span className="models__section-meta">
-            {catalogue.length} models · {availableCount} available to install
-          </span>
-        </div>
-
-        <div className="models__toolbar" aria-label="Filter model catalogue">
-          <div className="models__filter-group">
-            <span className="field-label">Task</span>
-            <div
-              className="models__filter-row"
-              role="group"
-              aria-label="Filter catalogue by task"
-            >
-              {CATALOGUE_TASK_FILTERS.map((task) => {
-                const active = taskFilter === task;
-                return (
-                  <button
-                    key={task}
-                    type="button"
-                    className={`models__filter-chip ${
-                      active ? 'models__filter-chip--active' : ''
-                    }`}
-                    onClick={() => setTaskFilter(task)}
-                    aria-pressed={active}
-                  >
-                    {task === 'all' ? 'All' : task}
-                    <span className="models__filter-count">
-                      {taskCounts[task] ?? 0}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="models__search">
-            <label className="field-label" htmlFor="catalogue-search">
-              Search catalogue
-            </label>
-            <input
-              id="catalogue-search"
-              type="search"
-              className="field-input"
-              placeholder="Name, publisher or task"
-              value={catalogueSearch}
-              onChange={(event) => setCatalogueSearch(event.target.value)}
-              autoComplete="off"
-            />
-          </div>
-        </div>
-
-        <div
-          className="table-wrap"
-          role="region"
-          aria-label="Model catalogue table"
-          tabIndex={0}
-        >
-          <table className="table table--compact models__table models__table--catalogue">
-            <caption className="visually-hidden">
-              Mock model catalogue
-              {taskFilter !== 'all' ? `, ${taskFilter}` : ''}
-              {catalogueSearch.trim()
-                ? `, matching “${catalogueSearch.trim()}”`
-                : ''}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Model</th>
-                <th scope="col">Task</th>
-                <th scope="col">Size</th>
-                <th scope="col">Memory needed</th>
-                <th scope="col">Runtime</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredCatalogue.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="models__empty">
-                    <p>
-                      No catalogue models match
-                      {catalogueSearch.trim()
-                        ? ` “${catalogueSearch.trim()}”`
-                        : ' this filter'}
-                      .
-                    </p>
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      onClick={clearCatalogueFilters}
-                    >
-                      Clear filters
-                    </button>
-                  </td>
-                </tr>
-              ) : (
-                filteredCatalogue.map((entry) => {
-                  const installed = installedIds.has(entry.id);
-                  return (
-                    <tr key={entry.id}>
-                      <td className="models__cell-model">
-                        <span className="models__name">{entry.name}</span>
-                        <span className="models__catalogue-meta">
-                          {entry.publisher} · {entry.parameters} ·{' '}
-                          {entry.quantization}
-                        </span>
-                        <span className="models__catalogue-desc">
-                          {entry.description}
-                        </span>
-                      </td>
-                      <td data-label="Task">{entry.task}</td>
-                      <td data-label="Size" className="models__num">
-                        {formatModelSize(entry.sizeGB)}
-                      </td>
-                      <td
-                        data-label="Memory needed"
-                        className="models__num"
-                      >
-                        {entry.vramGB.toFixed(1)} GB VRAM
-                      </td>
-                      <td data-label="Runtime">{entry.runtime}</td>
-                      <td data-label="Action" className="models__cell-actions">
-                        <div className="models__row-actions">
-                          {installed ? (
-                            <span className="status status--neutral">
-                              Installed
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              className="btn btn--secondary btn--sm"
-                              onClick={() => handleInstall(entry.id)}
-                              aria-label={`Install ${entry.name}`}
-                            >
-                              Install
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        <p className="models__count">
-          Showing {filteredCatalogue.length} of {catalogue.length} catalogue
-          models
-          {taskFilter !== 'all' ? ` · ${taskFilter}` : ''}
-          {catalogueSearch.trim() ? ` · “${catalogueSearch.trim()}”` : ''}
+          {` · sorted by ${
+            SORT_OPTIONS.find((option) => option.value === sort)?.label
+          }`}
         </p>
       </section>
 
@@ -595,6 +498,15 @@ export function Models() {
           ))}
         </ul>
       </section>
+
+      {catalogueOpen && (
+        <ModelCatalogueDialog
+          catalogue={catalogue}
+          installedIds={installedIds}
+          onClose={closeCatalogue}
+          onInstall={handleInstall}
+        />
+      )}
 
       <ModelDetailDrawer
         model={selected}
