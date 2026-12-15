@@ -16,6 +16,7 @@
   --color-surface-secondary: #eeede8; /* quieter inset surfaces, table heads */
   --color-surface-elevated: #faf9f6; /* raised/inset panels, row hover */
   --color-surface-hover: #f0efe9;    /* hover on neutral controls and rows */
+  --color-sidebar: #efede8;          /* navigation rail, slightly deeper than the page */
   --color-overlay: rgb(37 40 36 / 0.36);
 
   /* ---------- Text ---------- */
@@ -119,8 +120,8 @@
   --border-width: 1px;
   --border-style: solid;
   --radius-sm: 3px;
-  --radius: 5px;
-  --radius-md: 8px;
+  --radius: 4px;
+  --radius-md: 6px;
 
   /* ---------- Shadows (kept minimal) ---------- */
   --shadow-sm: 0 1px 2px rgb(37 40 36 / 0.06),
@@ -139,9 +140,9 @@
   --focus-outline-offset: 2px;
 
   /* ---------- Layout ---------- */
-  --sidebar-width: 248px;
+  --sidebar-width: 240px;
   --header-height: 56px;
-  --content-max: 1040px;
+  --content-max: 1080px;
   --drawer-width: 440px;
 }
 

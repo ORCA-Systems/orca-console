@@ -229,7 +229,6 @@ export function Workloads() {
   return (
     <div className="workloads-page">
       <header className="workloads__header">
-        <span className="workloads__kicker">Compute jobs</span>
         <h1 className="workloads__title">Workloads</h1>
         <p className="workloads__description">
           Inspect and manage AI compute jobs scheduled on{' '}

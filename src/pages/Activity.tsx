@@ -119,7 +119,6 @@ export function Activity() {
   return (
     <div className="activity-page">
       <header className="activity__header">
-        <span className="activity__kicker">System events</span>
         <h1 className="activity__title">Activity</h1>
         <p className="activity__description">
           Chronological record of workload lifecycle changes, node readiness,

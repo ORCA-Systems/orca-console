@@ -93,13 +93,10 @@ export function Overview() {
     <div className="overview-page">
       {/* Page title and description */}
       <header className="overview__header">
-        <span className="overview__kicker">Node state</span>
-        <h1 className="overview__title">{node.name}</h1>
+        <h1 className="overview__title">Overview</h1>
         <p className="overview__description">
-          Current state of{' '}
-          <span className="data-mono">{node.name}</span>{' '}
-          ({node.location}) and its compute resources. All values are
-          simulated for demonstration.
+          Current state of <span className="data-mono">{node.name}</span> at{' '}
+          {node.location}. All values are simulated for demonstration.
         </p>
       </header>
 
@@ -152,28 +149,29 @@ export function Overview() {
         className="overview__chart-section"
         aria-label="Resource utilisation over time"
       >
-        <div
-          className="control-group overview__time-range"
-          role="group"
-          aria-label="Time window"
-        >
-          <span className="field-label">Time window</span>
-          {TIME_RANGES.map((range) => (
-            <button
-              key={range.value}
-              type="button"
-              className={`overview__range-button ${
-                hours === range.value ? 'overview__range-button--active' : ''
-              }`}
-              onClick={() => setHours(range.value)}
-              aria-pressed={hours === range.value}
-            >
-              {range.label}
-            </button>
-          ))}
-        </div>
-        <div className="data-card overview__chart-card">
+        <div className="overview__chart-head">
           <h2 className="overview__chart-title">Resource utilisation</h2>
+          <div
+            className="overview__time-range"
+            role="group"
+            aria-label="Time window"
+          >
+            {TIME_RANGES.map((range) => (
+              <button
+                key={range.value}
+                type="button"
+                className={`overview__range-button ${
+                  hours === range.value ? 'overview__range-button--active' : ''
+                }`}
+                onClick={() => setHours(range.value)}
+                aria-pressed={hours === range.value}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="overview__chart-card">
           <UtilisationChart samples={samples} hours={hours} />
           <p className="overview__chart-caption" aria-live="polite">
             Window: Last {hours} hours, sampled{' '}
@@ -188,7 +186,7 @@ export function Overview() {
         <div className="overview__section-header">
           <h2 className="overview__section-title">Active workloads</h2>
           <a href="#/workloads" className="overview__section-link">
-            View all →
+            All workloads
           </a>
         </div>
         {activeWorkloads.length > 0 ? (
@@ -249,7 +247,7 @@ export function Overview() {
         <div className="overview__section-header">
           <h2 className="overview__section-title">Recent activity</h2>
           <a href="#/activity" className="overview__section-link">
-            View all →
+            All activity
           </a>
         </div>
         <ul className="activity-list">
@@ -275,13 +273,13 @@ export function Overview() {
       <section className="overview__links" aria-label="Quick links">
         <h2 className="visually-hidden">Quick links</h2>
         <div className="control-group overview__links-group">
-          <a href="#/compute" className="btn btn--secondary">
+          <a href="#/compute" className="btn btn--secondary btn--sm">
             Compute
           </a>
-          <a href="#/workloads" className="btn btn--secondary">
+          <a href="#/workloads" className="btn btn--secondary btn--sm">
             Workloads
           </a>
-          <a href="#/activity" className="btn btn--secondary">
+          <a href="#/activity" className="btn btn--secondary btn--sm">
             Activity
           </a>
         </div>

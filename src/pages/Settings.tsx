@@ -291,7 +291,6 @@ export function Settings() {
       }`}
     >
       <header className="settings__header">
-        <span className="settings__kicker">Console configuration</span>
         <h1 className="settings__title">Settings</h1>
         <p className="settings__description">
           Preferences for this demonstration console. Saved values are kept in

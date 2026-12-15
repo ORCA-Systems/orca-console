@@ -10,6 +10,62 @@ interface SidebarProps {
   onNavigate?: () => void;
 }
 
+function NavIcon({ path }: { path: RoutePath }) {
+  const common = {
+    className: 'sidebar__link-icon',
+    viewBox: '0 0 16 16',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.5,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+    focusable: false,
+  };
+
+  switch (path) {
+    case '#/overview':
+      return (
+        <svg {...common}>
+          <rect x="2" y="2" width="5" height="5" rx="1" />
+          <rect x="9" y="2" width="5" height="5" rx="1" />
+          <rect x="2" y="9" width="5" height="5" rx="1" />
+          <rect x="9" y="9" width="5" height="5" rx="1" />
+        </svg>
+      );
+    case '#/compute':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="8" height="8" rx="1.5" />
+          <path d="M6 1.5V4M10 1.5V4M6 12v2.5M10 12v2.5M1.5 6H4M1.5 10H4M12 6h2.5M12 10h2.5" />
+        </svg>
+      );
+    case '#/workloads':
+      return (
+        <svg {...common}>
+          <path d="M8 2.5 13.5 5.5 8 8.5 2.5 5.5 8 2.5Z" />
+          <path d="M2.5 8.5 8 11.5l5.5-3" />
+          <path d="M2.5 11 8 14l5.5-3" />
+        </svg>
+      );
+    case '#/activity':
+      return (
+        <svg {...common}>
+          <path d="M1.5 8h3l1.5-4 4 8 1.5-4h3" />
+        </svg>
+      );
+    case '#/settings':
+      return (
+        <svg {...common}>
+          <path d="M2 4h6.5M11.5 4H14M2 8h2.5M7.5 8H14M2 12h7.5M12.5 12H14" />
+          <circle cx="10" cy="4" r="1.5" />
+          <circle cx="6" cy="8" r="1.5" />
+          <circle cx="11" cy="12" r="1.5" />
+        </svg>
+      );
+  }
+}
+
 export function Sidebar({
   currentPath,
   navigate,
@@ -60,6 +116,7 @@ export function Sidebar({
                   className={`sidebar__link ${isActive ? 'sidebar__link--active' : ''}`}
                   aria-current={isActive ? 'page' : undefined}
                 >
+                  <NavIcon path={route.path} />
                   {route.label}
                 </a>
               </li>
@@ -68,7 +125,7 @@ export function Sidebar({
         </ul>
       </nav>
       <div className="sidebar__footer">
-        <span className="prototype-badge">Prototype · Simulated data</span>
+        <span className="prototype-badge">Prototype · simulated data</span>
       </div>
     </aside>
   );

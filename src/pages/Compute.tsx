@@ -60,8 +60,7 @@ export function Compute() {
     <div className="compute-page">
       {/* Page title and description */}
       <header className="compute__header">
-        <span className="compute__kicker">Compute resources</span>
-        <h1 className="compute__title">{node.name}</h1>
+        <h1 className="compute__title">Compute</h1>
         <p className="compute__description">
           Hardware specifications and resource availability for{' '}
           <span className="data-mono">{node.name}</span>. All values are

@@ -43,7 +43,7 @@ export function ActivityLogViewer({ logs }: ActivityLogViewerProps) {
             <span
               className={`activity-log__level activity-log__level--${log.level}`}
             >
-              {log.level.toUpperCase()}
+              {log.level}
             </span>
             <span className="activity-log__component">{log.component}</span>
             <span className="activity-log__message">{log.message}</span>
