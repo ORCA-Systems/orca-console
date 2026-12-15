@@ -58,7 +58,7 @@ export function Header({
           className={`shell__host-dot shell__host-dot--${tone}`}
           aria-hidden="true"
         />
-        <span className="shell__host-name data-mono">{node.name}</span>
+        <span className="shell__host-name">{node.name}</span>
         <span className="shell__host-state">{node.status}</span>
       </span>
       <NotificationBell />

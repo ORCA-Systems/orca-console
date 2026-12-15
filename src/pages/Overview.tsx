@@ -16,8 +16,10 @@ import {
   getApplications,
   getAiActivity,
   getInstalledModels,
+  getSimulationNow,
 } from '../lib/mock/access';
 import { UtilisationChart } from '../components/overview/UtilisationChart';
+import { serviceSummary } from '../components/applications/format';
 import { severityTone } from '../components/activity/format';
 import { formatUtcDate, formatUtcTime } from '../utils/time';
 import type {
@@ -49,12 +51,12 @@ function statusVariant(status: NodeStatus): 'ok' | 'warn' | 'info' | 'error' {
   }
 }
 
-function applicationTone(state: ApplicationState): 'ok' | 'warn' | 'neutral' {
+function applicationTone(state: ApplicationState): 'ok' | 'error' | 'neutral' {
   switch (state) {
     case 'running':
       return 'ok';
-    case 'restarting':
-      return 'warn';
+    case 'unhealthy':
+      return 'error';
     case 'stopped':
       return 'neutral';
   }
@@ -105,6 +107,7 @@ export function Overview() {
   // Anchor the window to the latest sample so the control always shows data
   // from the simulated dataset, regardless of the real clock.
   const latestTime = latest ? new Date(latest.timestamp).getTime() : Date.now();
+  const simulationNowMs = new Date(getSimulationNow()).getTime();
 
   const { samples, intervalMinutes } = useMemo(
     () => getUtilisationWindow(hours),
@@ -153,7 +156,7 @@ export function Overview() {
       <header className="overview__header">
         <h1 className="overview__title">Overview</h1>
         <p className="overview__description">
-          Current state of <span className="data-mono">{node.name}</span> at{' '}
+          Current state of {node.name} at{' '}
           {node.location}. All values are simulated for demonstration.
         </p>
       </header>
@@ -161,7 +164,7 @@ export function Overview() {
       {/* Server identity, status and uptime */}
       <section className="overview__host" aria-label="Server status">
         <div className="overview__host-main">
-          <span className="overview__host-name data-mono">{node.name}</span>
+          <span className="overview__host-name">{node.name}</span>
           <span className={`status status--${statusVariant(node.status)}`}>
             {node.status}
           </span>
@@ -362,15 +365,10 @@ export function Overview() {
         </div>
       </section>
 
-      {/* Running applications and containers */}
-      <section
-        className="overview__apps"
-        aria-label="Applications and containers"
-      >
+      {/* Applications and their backing services */}
+      <section className="overview__apps" aria-label="Applications">
         <div className="overview__section-header">
-          <h2 className="overview__section-title">
-            Applications and containers
-          </h2>
+          <h2 className="overview__section-title">Applications</h2>
           <span className="overview__section-meta">
             {runningApplications} of {applications.length} running
           </span>
@@ -383,12 +381,12 @@ export function Overview() {
         >
           <table className="table table--compact overview__table">
             <caption className="visually-hidden">
-              Applications and containers on {node.name}
+              Applications on {node.name}
             </caption>
             <thead>
               <tr>
                 <th scope="col">Application</th>
-                <th scope="col">Runtime</th>
+                <th scope="col">Services</th>
                 <th scope="col">State</th>
                 <th scope="col">CPU</th>
                 <th scope="col">Memory</th>
@@ -404,7 +402,7 @@ export function Overview() {
                       {app.category}
                     </span>
                   </td>
-                  <td data-label="Runtime">{app.runtime}</td>
+                  <td data-label="Services">{serviceSummary(app)}</td>
                   <td data-label="State">
                     <span
                       className={`status status--${applicationTone(app.state)}`}
@@ -413,16 +411,23 @@ export function Overview() {
                     </span>
                   </td>
                   <td data-label="CPU" className="overview__num">
-                    {app.cpuPercent.toFixed(1)}%
+                    {app.state === 'stopped'
+                      ? '—'
+                      : `${app.cpuPercent.toFixed(1)}%`}
                   </td>
                   <td data-label="Memory" className="overview__num">
-                    {formatMemory(app.memoryMB)}
+                    {app.state === 'stopped'
+                      ? '—'
+                      : formatMemory(app.memoryMB)}
                   </td>
                   <td data-label="Uptime" className="overview__num">
-                    {formatUptime(
-                      latestTime - new Date(app.startedAt).getTime(),
-                      true
-                    )}
+                    {app.state === 'stopped' || !app.startedAt
+                      ? '—'
+                      : formatUptime(
+                          simulationNowMs -
+                            new Date(app.startedAt).getTime(),
+                          true
+                        )}
                   </td>
                 </tr>
               ))}

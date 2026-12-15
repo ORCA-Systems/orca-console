@@ -773,7 +773,7 @@ export function Settings() {
           <dl className="settings__kv">
             <div className="settings__kv-row">
               <dt className="settings__kv-label">Node name</dt>
-              <dd className="settings__kv-value data-mono">{node.name}</dd>
+              <dd className="settings__kv-value">{node.name}</dd>
             </div>
             <div className="settings__kv-row">
               <dt className="settings__kv-label">Node ID</dt>

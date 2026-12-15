@@ -63,7 +63,7 @@ export function Compute() {
         <h1 className="compute__title">Compute</h1>
         <p className="compute__description">
           Hardware specifications and resource availability for{' '}
-          <span className="data-mono">{node.name}</span>. All values are
+          {node.name}. All values are
           simulated for demonstration.
         </p>
       </header>
@@ -76,7 +76,7 @@ export function Compute() {
         <div className="compute__meta">
           <div className="compute__meta-item">
             <span className="compute__meta-label">Name</span>
-            <span className="compute__meta-value data-mono">{node.name}</span>
+            <span className="compute__meta-value">{node.name}</span>
           </div>
           <div className="compute__meta-item">
             <span className="compute__meta-label">ID</span>

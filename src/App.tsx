@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Shell } from './components/shell/Shell';
 import { Overview } from './pages/Overview';
 import { Compute } from './pages/Compute';
+import { Applications } from './pages/Applications';
 import { Models } from './pages/Models';
 import { Activity } from './pages/Activity';
 import { Settings } from './pages/Settings';
@@ -54,7 +55,7 @@ export function App() {
 
   return (
     <Shell currentPath={path} navigate={navigate}>
-      {path === '#/overview' ? <Overview /> : path === '#/compute' ? <Compute /> : path === '#/models' ? <Models /> : path === '#/activity' ? <Activity /> : path === '#/settings' ? <Settings /> : <PagePlaceholder route={{ path, label: routeLabel(path) }} />}
+      {path === '#/overview' ? <Overview /> : path === '#/compute' ? <Compute /> : path === '#/applications' ? <Applications /> : path === '#/models' ? <Models /> : path === '#/activity' ? <Activity /> : path === '#/settings' ? <Settings /> : <PagePlaceholder route={{ path, label: routeLabel(path) }} />}
     </Shell>
   );
 }

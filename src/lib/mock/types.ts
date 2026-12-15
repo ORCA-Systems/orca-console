@@ -145,19 +145,43 @@ export interface NetworkActivity {
   latencyMs: number;
 }
 
-/* ---------- Hosted applications and containers ---------- */
+/* ---------- Hosted applications and their backing services ---------- */
 
-export type ApplicationState = 'running' | 'restarting' | 'stopped';
+export type ApplicationState = 'running' | 'unhealthy' | 'stopped';
+export type ServiceState = 'running' | 'unhealthy' | 'stopped';
+export type ServiceKind = 'container' | 'vm';
 
+/** One container or virtual machine that an application runs on. */
+export interface ApplicationService {
+  id: string;
+  name: string; // e.g. "jellyfin-server"
+  kind: ServiceKind;
+  runtime: string; // e.g. "Docker", "KVM"
+  image: string; // container image or virtual machine image
+  role: string; // what this service does for the application
+  state: ServiceState;
+  cpuPercent: number;
+  memoryMB: number;
+  restarts: number;
+}
+
+/** A user-facing application, backed by one or more services. */
 export interface HostApplication {
   id: string;
   name: string;
+  purpose: string;
   category: string;
-  runtime: string; // e.g. "Docker", "KVM"
   state: ApplicationState;
-  cpuPercent: number;
-  memoryMB: number;
-  startedAt: string; // ISO 8601 timestamp
+  accessScheme: 'http' | 'tcp';
+  address: string; // local host name
+  port: number;
+  path?: string; // optional path on the local address
+  cpuPercent: number; // total across backing services
+  memoryMB: number; // total across backing services
+  startedAt?: string; // ISO 8601 timestamp; absent while stopped
+  restarts: number; // restart actions recorded for the application
+  lastRestartedAt?: string; // ISO 8601 timestamp
+  services: ApplicationService[];
 }
 
 /* ---------- Local AI models and catalogue (simulated) ---------- */

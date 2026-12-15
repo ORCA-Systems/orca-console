@@ -23,7 +23,7 @@
 
 ## Structure & entry points
 - Entry: `index.html` → `src/main.tsx` → `src/App.tsx`
-- `src/lib/routes.ts` — hash-based route definitions (5 destinations: Overview, Compute, Workloads, Activity, Settings)
+- `src/lib/routes.ts` — hash-based route definitions (6 destinations: Overview, Compute, Applications, Models, Activity, Settings)
 - `src/lib/mock/types.ts` — strict TypeScript types for node, devices, utilisation, workloads, activity, logs, settings
 - `src/lib/mock/data.ts` — centralised mock dataset (single source of truth; never imported directly by UI)
 - `src/lib/mock/access.ts` — data access layer (single seam; all UI data reads go here)
@@ -32,6 +32,9 @@
 - `src/components/shell/Sidebar.tsx` — persistent desktop navigation; drawer on tablet/mobile
 - `src/components/shell/Header.tsx` — top header with page context and contextual actions
 - `src/components/shell/Wordmark.tsx` — Orca Console wordmark (sans-serif typographic treatment)
+- `src/pages/Applications.tsx` — application manager: applications, backing services, simulated start/stop/restart
+- `src/components/applications/ApplicationDetailDrawer.tsx` — application detail drawer (services and actions)
+- `src/components/applications/format.ts` — application and service display helpers
 - `src/components/PagePlaceholder.tsx` — temporary placeholder showing selected page name
 - `src/pages/DesignTest.tsx` — design-review artifact, not currently mounted
 - `src/pages/`, `src/components/`, `src/hooks/`, `src/utils/`, `src/types/` are placeholder directories awaiting the dashboard

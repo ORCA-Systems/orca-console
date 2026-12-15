@@ -22,6 +22,7 @@ import type {
   StoragePool,
   NetworkActivity,
   HostApplication,
+  ApplicationState,
   AiActivity,
   InstalledModel,
   ModelCatalogueEntry,
@@ -365,6 +366,187 @@ export function getNetworkActivity(): NetworkActivity {
 
 export function getApplications(): HostApplication[] {
   return MOCK_DATA.applications;
+}
+
+export function getApplication(id: string): HostApplication | undefined {
+  return MOCK_DATA.applications.find((app) => app.id === id);
+}
+
+/* ---------- Application actions (local simulation only) ----------
+
+   Applications are user-facing. Each one runs on one or more containers or
+   virtual machines. Actions change only the shared mock dataset in this
+   browser; no container, virtual machine or service is started or stopped.
+*/
+
+export type ApplicationAction = 'start' | 'stop' | 'restart';
+
+const ALLOWED_APPLICATION_ACTIONS: Record<
+  ApplicationState,
+  ApplicationAction[]
+> = {
+  running: ['stop', 'restart'],
+  unhealthy: ['stop', 'restart'],
+  stopped: ['start'],
+};
+
+export function getAvailableApplicationActions(
+  state: ApplicationState
+): ApplicationAction[] {
+  return ALLOWED_APPLICATION_ACTIONS[state];
+}
+
+/** Returns an explanation when the action is not valid, otherwise null. */
+export function checkApplicationAction(
+  application: HostApplication,
+  action: ApplicationAction
+): string | null {
+  if (getAvailableApplicationActions(application.state).includes(action)) {
+    return null;
+  }
+  if (action === 'start') {
+    return `${application.name} is already ${application.state}.`;
+  }
+  if (action === 'restart' && application.state === 'stopped') {
+    return `Start ${application.name} before restarting it.`;
+  }
+  return `${application.name} is already stopped.`;
+}
+
+export interface ApplicationActionResult {
+  ok: boolean;
+  application: HostApplication | null;
+  message: string;
+}
+
+function backingServiceNoun(application: HostApplication): string {
+  const containers = application.services.filter(
+    (service) => service.kind === 'container'
+  ).length;
+  const vms = application.services.filter(
+    (service) => service.kind === 'vm'
+  ).length;
+  const parts: string[] = [];
+  if (containers > 0) {
+    parts.push(`${containers} container${containers === 1 ? '' : 's'}`);
+  }
+  if (vms > 0) {
+    parts.push(`${vms} virtual machine${vms === 1 ? '' : 's'}`);
+  }
+  return parts.join(' and ') || 'backing services';
+}
+
+/**
+ * Applies a start, stop or restart transition to an application in the shared
+ * mock dataset. All backing services follow the application state. Invalid
+ * transitions return ok: false and change nothing.
+ */
+export function applyApplicationAction(
+  id: string,
+  action: ApplicationAction
+): ApplicationActionResult {
+  const application = MOCK_DATA.applications.find((app) => app.id === id);
+  if (!application) {
+    return {
+      ok: false,
+      application: null,
+      message: `Unknown application ${id}.`,
+    };
+  }
+
+  const blocked = checkApplicationAction(application, action);
+  if (blocked) {
+    return { ok: false, application, message: blocked };
+  }
+
+  const timestamp = advanceSimulationClock();
+  const servicesLabel = backingServiceNoun(application);
+  let next: HostApplication;
+  let message: string;
+  let activityMessage: string;
+  let activityDetail: string;
+  let activitySeverity: ActivitySeverity;
+  let logMessage: string;
+  let logLevel: LogEntry['level'];
+
+  switch (action) {
+    case 'start':
+      next = {
+        ...application,
+        state: 'running',
+        startedAt: timestamp,
+        services: application.services.map((service) => ({
+          ...service,
+          state: 'running',
+        })),
+      };
+      message = `Started ${application.name} (simulated).`;
+      activityMessage = `Application ${application.name} started from the console`;
+      activityDetail = `${application.name} and its ${servicesLabel} were marked running in the local prototype. No container or virtual machine was started.`;
+      activitySeverity = 'success';
+      logMessage = `Simulated start: ${application.id} marked running; no runtime was contacted`;
+      logLevel = 'info';
+      break;
+    case 'stop':
+      next = {
+        ...application,
+        state: 'stopped',
+        startedAt: undefined,
+        services: application.services.map((service) => ({
+          ...service,
+          state: 'stopped',
+        })),
+      };
+      message = `Stopped ${application.name} (simulated).`;
+      activityMessage = `Application ${application.name} stopped from the console`;
+      activityDetail = `${application.name} and its ${servicesLabel} were marked stopped in the local prototype. No running workload was stopped on a real host.`;
+      activitySeverity = 'warning';
+      logMessage = `Simulated stop: ${application.id} marked stopped; no runtime was contacted`;
+      logLevel = 'warn';
+      break;
+    case 'restart':
+      next = {
+        ...application,
+        state: 'running',
+        startedAt: timestamp,
+        restarts: application.restarts + 1,
+        lastRestartedAt: timestamp,
+        services: application.services.map((service) => ({
+          ...service,
+          state: 'running',
+          restarts: service.restarts + 1,
+        })),
+      };
+      message = `Restarted ${application.name} (simulated).`;
+      activityMessage = `Application ${application.name} restarted from the console`;
+      activityDetail = `${application.name} and its ${servicesLabel} were marked running with a fresh start time. No process, container or virtual machine was restarted.`;
+      activitySeverity = 'info';
+      logMessage = `Simulated restart: ${application.id} marked running; restart count ${next.restarts}`;
+      logLevel = 'info';
+      break;
+  }
+
+  MOCK_DATA.applications = MOCK_DATA.applications.map((app) =>
+    app.id === id ? next : app
+  );
+
+  const event = appendActivity({
+    timestamp,
+    severity: activitySeverity,
+    source: 'applications',
+    message: activityMessage,
+    detail: activityDetail,
+  });
+
+  appendLog({
+    timestamp,
+    level: logLevel,
+    component: 'applications',
+    message: logMessage,
+    eventId: event.id,
+  });
+
+  return { ok: true, application: next, message };
 }
 
 export function getAiActivity(): AiActivity {

@@ -149,6 +149,7 @@ function checkStorageBounds(data: MockData): string[] {
 
 function checkApplicationsAndAi(data: MockData): string[] {
   const violations: string[] = [];
+  const serviceIds = new Set<string>();
   data.applications.forEach((app) => {
     if (app.cpuPercent < 0 || app.cpuPercent > 100) {
       violations.push(
@@ -158,6 +159,93 @@ function checkApplicationsAndAi(data: MockData): string[] {
     if (app.memoryMB < 0) {
       violations.push(
         `Application ${app.id}: memoryMB ${app.memoryMB} is negative`
+      );
+    }
+    if (!Number.isInteger(app.port) || app.port < 1 || app.port > 65535) {
+      violations.push(
+        `Application ${app.id}: port ${app.port} is not a valid TCP port`
+      );
+    }
+    if (app.restarts < 0) {
+      violations.push(
+        `Application ${app.id}: restarts ${app.restarts} is negative`
+      );
+    }
+    if (app.services.length === 0) {
+      violations.push(`Application ${app.id}: has no backing services`);
+    }
+
+    let cpuSum = 0;
+    let memorySum = 0;
+    app.services.forEach((service) => {
+      if (serviceIds.has(service.id)) {
+        violations.push(`Service ${service.id}: duplicate service id`);
+      }
+      serviceIds.add(service.id);
+      cpuSum += service.cpuPercent;
+      memorySum += service.memoryMB;
+      if (service.cpuPercent < 0 || service.cpuPercent > 100) {
+        violations.push(
+          `Service ${service.id}: cpuPercent ${service.cpuPercent} outside 0-100`
+        );
+      }
+      if (service.memoryMB < 0) {
+        violations.push(
+          `Service ${service.id}: memoryMB ${service.memoryMB} is negative`
+        );
+      }
+      if (service.restarts < 0) {
+        violations.push(
+          `Service ${service.id}: restarts ${service.restarts} is negative`
+        );
+      }
+    });
+
+    if (Math.abs(cpuSum - app.cpuPercent) > 0.05) {
+      violations.push(
+        `Application ${app.id}: cpuPercent ${app.cpuPercent} does not match service total ${cpuSum.toFixed(1)}`
+      );
+    }
+    if (memorySum !== app.memoryMB) {
+      violations.push(
+        `Application ${app.id}: memoryMB ${app.memoryMB} does not match service total ${memorySum}`
+      );
+    }
+
+    if (app.state === 'running' && app.services.some((s) => s.state !== 'running')) {
+      violations.push(
+        `Application ${app.id} is running but has a service that is not running`
+      );
+    }
+    if (app.state === 'stopped' && app.services.some((s) => s.state !== 'stopped')) {
+      violations.push(
+        `Application ${app.id} is stopped but has a service that is not stopped`
+      );
+    }
+    if (
+      app.state === 'unhealthy' &&
+      !app.services.some((s) => s.state === 'unhealthy')
+    ) {
+      violations.push(
+        `Application ${app.id} is unhealthy but none of its services is unhealthy`
+      );
+    }
+    if (
+      app.state === 'unhealthy' &&
+      app.services.some((s) => s.state === 'stopped')
+    ) {
+      violations.push(
+        `Application ${app.id} is unhealthy but has a stopped service`
+      );
+    }
+    if (app.state === 'stopped' && app.startedAt !== undefined) {
+      violations.push(
+        `Application ${app.id} is stopped but has startedAt ${app.startedAt}`
+      );
+    }
+    if (app.state !== 'stopped' && !app.startedAt) {
+      violations.push(
+        `Application ${app.id} is ${app.state} but is missing startedAt`
       );
     }
   });
@@ -201,6 +289,7 @@ function checkTimestamps(data: MockData): string[] {
   checkTs('Node bootedAt', data.node.bootedAt);
   data.applications.forEach((app) => {
     checkTs(`Application ${app.id}.startedAt`, app.startedAt);
+    checkTs(`Application ${app.id}.lastRestartedAt`, app.lastRestartedAt);
   });
   data.models.forEach((model) => {
     checkTs(`Model ${model.id}.installedAt`, model.installedAt);

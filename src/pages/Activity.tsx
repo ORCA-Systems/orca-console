@@ -123,7 +123,7 @@ export function Activity() {
         <p className="activity__description">
           Chronological record of model and job changes, node readiness,
           resource warnings and configuration changes on{' '}
-          <span className="data-mono">{node.name}</span>.
+          {node.name}.
         </p>
         <p className="activity__note">
           All events and log lines are synthetic and recorded in this browser

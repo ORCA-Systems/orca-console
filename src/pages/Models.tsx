@@ -313,7 +313,7 @@ export function Models() {
             <h1 className="models__title">Models</h1>
             <p className="models__description">
               Running local AI models on{' '}
-              <span className="data-mono">{node.name}</span>. Load or unload a
+              {node.name}. Load or unload a
               model to change its state.
             </p>
             <p className="models__note">
