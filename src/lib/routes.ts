@@ -1,7 +1,7 @@
 export const ROUTES = [
   { path: '#/overview', label: 'Overview' },
   { path: '#/compute', label: 'Compute' },
-  { path: '#/workloads', label: 'Workloads' },
+  { path: '#/models', label: 'Models' },
   { path: '#/activity', label: 'Activity' },
   { path: '#/settings', label: 'Settings' },
 ] as const;

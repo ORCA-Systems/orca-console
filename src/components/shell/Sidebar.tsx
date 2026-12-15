@@ -40,12 +40,12 @@ function NavIcon({ path }: { path: RoutePath }) {
           <path d="M6 1.5V4M10 1.5V4M6 12v2.5M10 12v2.5M1.5 6H4M1.5 10H4M12 6h2.5M12 10h2.5" />
         </svg>
       );
-    case '#/workloads':
+    case '#/models':
       return (
         <svg {...common}>
-          <path d="M8 2.5 13.5 5.5 8 8.5 2.5 5.5 8 2.5Z" />
-          <path d="M2.5 8.5 8 11.5l5.5-3" />
-          <path d="M2.5 11 8 14l5.5-3" />
+          <path d="M8 1.8 13.5 4.8v6.4L8 14.2 2.5 11.2V4.8L8 1.8Z" />
+          <path d="M2.5 4.8 8 7.8l5.5-3" />
+          <path d="M8 7.8v6.4" />
         </svg>
       );
     case '#/activity':

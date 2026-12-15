@@ -635,9 +635,9 @@ export function Settings() {
         </SettingsSection>
 
         <SettingsSection
-          title="Workload defaults"
+          title="Default job resources"
           scope="host"
-          hint="Stand-in values for new workloads. This prototype stores them in your browser; it creates no workload and contacts no scheduler."
+          hint="Stand-in resource values for new local jobs. This prototype stores them in your browser; it creates no job and contacts no scheduler."
         >
           <div className="settings__grid">
             <div className="settings__field">
@@ -749,7 +749,7 @@ export function Settings() {
                 ))}
               </select>
               <p className="field-note" id="default-accelerator-type-hint">
-                Type requested when a workload asks for an accelerator.
+                Type requested when a job asks for an accelerator.
               </p>
             </div>
           </div>

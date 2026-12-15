@@ -160,16 +160,39 @@ export interface HostApplication {
   startedAt: string; // ISO 8601 timestamp
 }
 
-/* ---------- Local AI activity (simulated) ---------- */
+/* ---------- Local AI models and catalogue (simulated) ---------- */
 
-export interface AiModel {
+export type ModelState = 'loaded' | 'idle';
+
+export interface InstalledModel {
+  id: string;          // catalogue slug, e.g. "llama3.1:8b-instruct"
+  name: string;
+  publisher: string;
+  task: string;        // e.g. "Chat", "Code", "Embeddings"
+  runtime: string;     // e.g. "Ollama"
+  parameters: string;  // e.g. "8B"
+  quantization: string; // e.g. "Q4_K_M"
+  sizeGB: number;      // disk space used
+  vramGB: number;      // accelerator memory used when loaded
+  state: ModelState;
+  acceleratorId?: string;
+  installedAt: string; // ISO 8601 timestamp
+  loadedAt?: string;   // ISO 8601 timestamp, present while loaded
+  lastUsedAt: string;  // ISO 8601 timestamp
+}
+
+export interface ModelCatalogueEntry {
   id: string;
   name: string;
-  runtime: string; // e.g. "Ollama"
-  task: string;    // e.g. "Chat", "Embeddings"
-  state: 'loaded' | 'idle';
+  publisher: string;
+  task: string;
+  runtime: string;
+  parameters: string;
+  quantization: string;
+  sizeGB: number;
   vramGB: number;
-  acceleratorId?: string;
+  description: string;
+  licence: string;
 }
 
 export interface AiActivity {
@@ -177,7 +200,6 @@ export interface AiActivity {
   tokensPerSecond: number;
   tokensToday: number;
   queueDepth: number;
-  models: AiModel[];
 }
 
 /* ---------- Demonstration settings ---------- */
@@ -204,4 +226,6 @@ export interface MockData {
   networkActivity: NetworkActivity;
   applications: HostApplication[];
   aiActivity: AiActivity;
+  models: InstalledModel[];
+  modelCatalogue: ModelCatalogueEntry[];
 }

@@ -4,8 +4,8 @@
 // includes the log lines recorded for the event.
 //
 // Events shown here come from the shared mock-data access layer, including
-// those appended by workload actions on the Workloads page and by other parts
-// of the prototype. Nothing is read from a real host.
+// those appended by model actions on the Models page and by other parts of the
+// prototype. Nothing is read from a real host.
 
 import { useEffect, useMemo, useState } from 'react';
 import { getActivity, getLogsForEvent, getNode } from '../lib/mock/access';
@@ -121,7 +121,7 @@ export function Activity() {
       <header className="activity__header">
         <h1 className="activity__title">Activity</h1>
         <p className="activity__description">
-          Chronological record of workload lifecycle changes, node readiness,
+          Chronological record of model and job changes, node readiness,
           resource warnings and configuration changes on{' '}
           <span className="data-mono">{node.name}</span>.
         </p>
@@ -135,7 +135,8 @@ export function Activity() {
         <section className="activity__empty" aria-label="Activity feed">
           <h2 className="activity__empty-title">No activity recorded yet</h2>
           <p className="activity__empty-text">
-            Events appear here as simulated workloads and configuration changes.
+            Events appear here as simulated model actions and configuration
+            changes.
           </p>
         </section>
       ) : (
@@ -339,15 +340,12 @@ export function Activity() {
                                 <dd className="data-mono">{event.id}</dd>
                               </div>
                               <div className="activity__detail-item">
-                                <dt>Workload</dt>
+                                <dt>Job reference</dt>
                                 <dd>
                                   {event.workloadId ? (
-                                    <a
-                                      href="#/workloads"
-                                      className="activity__workload-link data-mono"
-                                    >
+                                    <span className="data-mono">
                                       {event.workloadId}
-                                    </a>
+                                    </span>
                                   ) : (
                                     '—'
                                   )}

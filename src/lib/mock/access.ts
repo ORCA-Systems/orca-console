@@ -23,6 +23,9 @@ import type {
   NetworkActivity,
   HostApplication,
   AiActivity,
+  InstalledModel,
+  ModelCatalogueEntry,
+  ModelState,
 } from './types';
 import { MOCK_DATA } from './data';
 
@@ -366,4 +369,171 @@ export function getApplications(): HostApplication[] {
 
 export function getAiActivity(): AiActivity {
   return MOCK_DATA.aiActivity;
+}
+
+/* ---------- Model catalogue and installed models (local simulation only) ---------- */
+
+export function getModelCatalogue(): ModelCatalogueEntry[] {
+  return MOCK_DATA.modelCatalogue;
+}
+
+export function getInstalledModels(): InstalledModel[] {
+  return MOCK_DATA.models;
+}
+
+export function isModelInstalled(id: string): boolean {
+  return MOCK_DATA.models.some((model) => model.id === id);
+}
+
+export type ModelAction = 'load' | 'unload';
+
+export interface ModelActionResult {
+  ok: boolean;
+  model: InstalledModel | null;
+  message: string;
+}
+
+export function checkModelAction(
+  model: InstalledModel,
+  action: ModelAction
+): string | null {
+  if (action === 'load' && model.state === 'loaded') {
+    return `${model.name} is already loaded.`;
+  }
+  if (action === 'unload' && model.state === 'idle') {
+    return `${model.name} is not loaded.`;
+  }
+  return null;
+}
+
+/**
+ * Simulates loading or unloading an installed model. State changes live in the
+ * browser only; no accelerator memory is allocated or released.
+ */
+export function applyModelAction(
+  id: string,
+  action: ModelAction
+): ModelActionResult {
+  const model = MOCK_DATA.models.find((entry) => entry.id === id);
+  if (!model) {
+    return { ok: false, model: null, message: `Unknown model ${id}.` };
+  }
+
+  const blocked = checkModelAction(model, action);
+  if (blocked) {
+    return { ok: false, model, message: blocked };
+  }
+
+  const timestamp = advanceSimulationClock();
+  const next: InstalledModel =
+    action === 'load'
+      ? {
+          ...model,
+          state: 'loaded' as ModelState,
+          acceleratorId: model.acceleratorId ?? 'acc-01',
+          loadedAt: timestamp,
+          lastUsedAt: timestamp,
+        }
+      : {
+          ...model,
+          state: 'idle' as ModelState,
+          acceleratorId: undefined,
+          loadedAt: undefined,
+        };
+
+  MOCK_DATA.models = MOCK_DATA.models.map((entry) =>
+    entry.id === id ? next : entry
+  );
+
+  const event = appendActivity({
+    timestamp,
+    severity: 'info',
+    source: 'models',
+    message:
+      action === 'load'
+        ? `Model ${model.name} loaded into memory`
+        : `Model ${model.name} unloaded from memory`,
+    detail:
+      action === 'load'
+        ? `Simulated load: ${model.name} is now marked loaded on ${next.acceleratorId}. No accelerator was used.`
+        : `Simulated unload: ${model.name} is now marked idle. No accelerator was changed.`,
+  });
+
+  appendLog({
+    timestamp,
+    level: 'info',
+    component: 'models',
+    message:
+      action === 'load'
+        ? `Simulated load: ${model.id} marked loaded`
+        : `Simulated unload: ${model.id} marked idle`,
+    eventId: event.id,
+  });
+
+  return {
+    ok: true,
+    model: next,
+    message:
+      action === 'load'
+        ? `Loaded ${model.name} (simulated).`
+        : `Unloaded ${model.name} (simulated).`,
+  };
+}
+
+/**
+ * Simulates installing a catalogue model. It is added to the installed list as
+ * idle; no download or network request is made.
+ */
+export function installModel(catalogueId: string): ModelActionResult {
+  const entry = MOCK_DATA.modelCatalogue.find((m) => m.id === catalogueId);
+  if (!entry) {
+    return { ok: false, model: null, message: `Unknown catalogue model ${catalogueId}.` };
+  }
+  if (isModelInstalled(catalogueId)) {
+    return {
+      ok: false,
+      model: MOCK_DATA.models.find((m) => m.id === catalogueId) ?? null,
+      message: `${entry.name} is already installed.`,
+    };
+  }
+
+  const timestamp = advanceSimulationClock();
+  const model: InstalledModel = {
+    id: entry.id,
+    name: entry.name,
+    publisher: entry.publisher,
+    task: entry.task,
+    runtime: entry.runtime,
+    parameters: entry.parameters,
+    quantization: entry.quantization,
+    sizeGB: entry.sizeGB,
+    vramGB: entry.vramGB,
+    state: 'idle',
+    installedAt: timestamp,
+    lastUsedAt: timestamp,
+  };
+
+  MOCK_DATA.models = [...MOCK_DATA.models, model];
+
+  const event = appendActivity({
+    timestamp,
+    severity: 'success',
+    source: 'models',
+    message: `Model ${entry.name} installed from the catalogue`,
+    detail: `${entry.parameters} ${entry.runtime} model added as an idle install (${entry.sizeGB} GB). No file was downloaded.`,
+  });
+
+  appendLog({
+    timestamp,
+    level: 'info',
+    component: 'models',
+    message: `Simulated install: ${entry.id} added to installed models`,
+    eventId: event.id,
+  });
+
+  return {
+    ok: true,
+    model,
+    message: `Installed ${entry.name} (simulated). It is idle and ready to load.`,
+  };
 }

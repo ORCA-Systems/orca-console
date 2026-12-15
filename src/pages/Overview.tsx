@@ -10,20 +10,15 @@ import {
   getMemory,
   getUtilisationWindow,
   getLatestUtilisation,
-  getWorkloads,
   getActivity,
   getStoragePools,
   getNetworkActivity,
   getApplications,
   getAiActivity,
+  getInstalledModels,
 } from '../lib/mock/access';
 import { UtilisationChart } from '../components/overview/UtilisationChart';
 import { severityTone } from '../components/activity/format';
-import {
-  stateLabel,
-  stateTone,
-  summarizeResources,
-} from '../components/workloads/format';
 import { formatUtcDate, formatUtcTime } from '../utils/time';
 import type {
   NodeStatus,
@@ -99,7 +94,7 @@ export function Overview() {
   const cpus = getCpus();
   const memories = getMemory();
   const latest = getLatestUtilisation();
-  const workloads = getWorkloads();
+  const installedModels = getInstalledModels();
   const activity = getActivity();
   const storagePools = getStoragePools();
   const network = getNetworkActivity();
@@ -136,14 +131,11 @@ export function Overview() {
 
   const uptimeMs = latestTime - new Date(node.bootedAt).getTime();
 
-  const activeWorkloads = workloads.filter(
-    (w) => w.state === 'running' || w.state === 'pending'
-  );
   const runningApplications = applications.filter(
     (app) => app.state === 'running'
   ).length;
 
-  const loadedModels = ai.models.filter((m) => m.state === 'loaded');
+  const loadedModels = installedModels.filter((m) => m.state === 'loaded');
   const loadedVramGB = loadedModels.reduce((sum, m) => sum + m.vramGB, 0);
   const acceleratorLoad = latest?.acceleratorPercent ?? 0;
 
@@ -313,19 +305,19 @@ export function Overview() {
         </div>
       </section>
 
-      {/* Local AI activity: loaded models, live counters and current jobs */}
+      {/* Local AI activity: loaded models and live counters */}
       <section className="overview__ai-section" aria-label="Local AI activity">
         <div className="overview__section-header">
           <h2 className="overview__section-title">Local AI activity</h2>
-          <a href="#/workloads" className="overview__section-link">
-            All workloads
+          <a href="#/models" className="overview__section-link">
+            All models
           </a>
         </div>
         <div className="overview__ai-overview">
           <div>
             <h3 className="overview__subhead">Loaded models</h3>
             <ul className="overview__models">
-              {ai.models.map((model) => (
+              {loadedModels.map((model) => (
                 <li key={model.id} className="overview__model">
                   <div className="overview__model-main">
                     <span className="overview__model-name">{model.name}</span>
@@ -368,60 +360,6 @@ export function Overview() {
             </div>
           </dl>
         </div>
-
-        <h3 className="overview__subhead overview__ai-jobs-title">
-          Current jobs
-        </h3>
-        {activeWorkloads.length > 0 ? (
-          <div
-            className="table-wrap"
-            role="region"
-            aria-label="Current AI jobs table"
-            tabIndex={0}
-          >
-            <table className="table table--compact overview__table">
-              <caption className="visually-hidden">
-                Current AI jobs on {node.name}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Workload</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Resources</th>
-                  <th scope="col">Started</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activeWorkloads.map((w) => (
-                  <tr key={w.id}>
-                    <td className="overview__cell-primary">
-                      <span className="data-mono">{w.id}</span> {w.name}
-                    </td>
-                    <td data-label="Status">
-                      <span
-                        className={`workloads__state workloads__state--${stateTone(w.state)}`}
-                      >
-                        <span
-                          className="workloads__state-dot"
-                          aria-hidden="true"
-                        />
-                        {stateLabel(w.state)}
-                      </span>
-                    </td>
-                    <td data-label="Resources" className="workloads__resources">
-                      {summarizeResources(w.resources)}
-                    </td>
-                    <td data-label="Started" className="data-mono">
-                      {w.startedAt ? formatUtcTime(w.startedAt) : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="overview__empty">No active AI jobs.</p>
-        )}
       </section>
 
       {/* Running applications and containers */}
@@ -566,8 +504,8 @@ export function Overview() {
           <a href="#/compute" className="btn btn--secondary btn--sm">
             Compute
           </a>
-          <a href="#/workloads" className="btn btn--secondary btn--sm">
-            Workloads
+          <a href="#/models" className="btn btn--secondary btn--sm">
+            Models
           </a>
           <a href="#/activity" className="btn btn--secondary btn--sm">
             Activity

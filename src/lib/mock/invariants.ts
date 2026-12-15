@@ -162,14 +162,29 @@ function checkApplicationsAndAi(data: MockData): string[] {
     }
   });
   const acceleratorIds = new Set(data.devices.accelerators.map((a) => a.id));
-  data.aiActivity.models.forEach((model) => {
+  const catalogueIds = new Set(data.modelCatalogue.map((m) => m.id));
+  data.models.forEach((model) => {
     if (model.vramGB < 0) {
-      violations.push(`AI model ${model.id}: vramGB ${model.vramGB} is negative`);
+      violations.push(`Model ${model.id}: vramGB ${model.vramGB} is negative`);
+    }
+    if (model.sizeGB <= 0) {
+      violations.push(`Model ${model.id}: sizeGB ${model.sizeGB} must be positive`);
     }
     if (model.acceleratorId && !acceleratorIds.has(model.acceleratorId)) {
       violations.push(
-        `AI model ${model.id}: references unknown accelerator ${model.acceleratorId}`
+        `Model ${model.id}: references unknown accelerator ${model.acceleratorId}`
       );
+    }
+    if (!catalogueIds.has(model.id)) {
+      violations.push(
+        `Model ${model.id}: installed model is missing from the catalogue`
+      );
+    }
+    if (model.state === 'loaded' && !model.loadedAt) {
+      violations.push(`Model ${model.id}: loaded model is missing loadedAt`);
+    }
+    if (model.state === 'idle' && model.loadedAt) {
+      violations.push(`Model ${model.id}: idle model has loadedAt ${model.loadedAt}`);
     }
   });
   return violations;
@@ -186,6 +201,11 @@ function checkTimestamps(data: MockData): string[] {
   checkTs('Node bootedAt', data.node.bootedAt);
   data.applications.forEach((app) => {
     checkTs(`Application ${app.id}.startedAt`, app.startedAt);
+  });
+  data.models.forEach((model) => {
+    checkTs(`Model ${model.id}.installedAt`, model.installedAt);
+    checkTs(`Model ${model.id}.loadedAt`, model.loadedAt);
+    checkTs(`Model ${model.id}.lastUsedAt`, model.lastUsedAt);
   });
   data.workloads.forEach((w) => {
     checkTs(`Workload ${w.id}.submittedAt`, w.submittedAt);

@@ -1,5 +1,5 @@
 // Presentation helpers shared by the Activity page and the compact activity
-// feeds on Overview and Workloads. Keeping the tone mapping here means every
+// feeds on Overview and Models. Keeping the tone mapping here means every
 // page renders the same severity the same way.
 
 import type { ActivitySeverity } from '../../lib/mock/types';
